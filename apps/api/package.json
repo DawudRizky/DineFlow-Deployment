@@ -1,0 +1,41 @@
+{
+  "name": "@dineflow/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm build && concurrently -n compile,server \"tsc --watch --preserveWatchOutput\" \"node --watch --env-file=../../.env dist/apps/api/src/main.js\"",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/apps/api/src/main.js",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "node --env-file=../../.env node_modules/prisma/build/index.js generate",
+    "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
+    "db:seed": "tsx --env-file=../../.env prisma/seed.ts",
+    "db:demo": "tsx --env-file=../../.env prisma/demo.ts"
+  },
+  "dependencies": {
+    "@dineflow/contracts": "workspace:*",
+    "@nestjs/common": "^11.1.9",
+    "@nestjs/core": "^11.1.9",
+    "@nestjs/platform-express": "^11.1.9",
+    "@nestjs/platform-socket.io": "^11.1.9",
+    "@nestjs/swagger": "^11.4.8",
+    "@nestjs/websockets": "^11.1.9",
+    "@prisma/client": "catalog:",
+    "argon2": "catalog:",
+    "cookie-parser": "^1.4.7",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.34.5",
+    "socket.io": "^4.8.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.5",
+    "@types/multer": "^2.0.0",
+    "prisma": "catalog:"
+  }
+}

@@ -1,0 +1,13 @@
+# Common database service. Password and exposure belong to each environment.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dineflow
+      POSTGRES_USER: dineflow
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dineflow"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped

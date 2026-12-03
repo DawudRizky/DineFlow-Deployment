@@ -1,0 +1,10 @@
+CREATE UNIQUE INDEX "one_active_session_per_table" ON "DiningSession" ("tableId") WHERE "status" IN ('OPEN', 'BILLING');
+CREATE UNIQUE INDEX "one_live_bill_per_session" ON "Bill" ("sessionId") WHERE "status" IN ('ISSUED', 'PAID');
+ALTER TABLE "MenuItem" ADD CONSTRAINT "menu_price_nonnegative" CHECK ("price" >= 0);
+ALTER TABLE "OrderLine" ADD CONSTRAINT "line_values_valid" CHECK ("quantity" BETWEEN 1 AND 50 AND "unitPrice" >= 0);
+ALTER TABLE "Bill" ADD CONSTRAINT "bill_totals_valid" CHECK ("subtotal" >= 0 AND "service" >= 0 AND "tax" >= 0 AND "total" = "subtotal" + "service" + "tax");
+ALTER TABLE "Payment" ADD CONSTRAINT "payment_cash_valid" CHECK ("change" >= 0 AND ("method" <> 'CASH' OR "tendered" IS NOT NULL));
+ALTER TABLE "Order" ADD CONSTRAINT "order_status_valid" CHECK ("status" IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED','REJECTED','CANCELLED'));
+ALTER TABLE "DiningSession" ADD CONSTRAINT "session_status_valid" CHECK ("status" IN ('OPEN','BILLING','CLOSED','CANCELLED'));
+ALTER TABLE "Bill" ADD CONSTRAINT "bill_status_valid" CHECK ("status" IN ('ISSUED','PAID','VOID'));
+ALTER TABLE "User" ADD CONSTRAINT "staff_role_valid" CHECK ("role" IN ('OWNER','CASHIER','KITCHEN'));

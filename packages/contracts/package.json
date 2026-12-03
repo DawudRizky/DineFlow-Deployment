@@ -1,0 +1,14 @@
+{
+  "name": "@dineflow/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit false --module Node16 --moduleResolution Node16 --outDir dist"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  }
+}

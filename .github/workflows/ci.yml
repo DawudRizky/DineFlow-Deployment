@@ -1,0 +1,36 @@
+name: Verify DineFlow
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: dineflow
+          POSTGRES_USER: dineflow
+          POSTGRES_PASSWORD: local-development-only
+        ports: ['55439:5432']
+        options: >-
+          --health-cmd "pg_isready -U dineflow"
+          --health-interval 5s --health-retries 10
+    env:
+      DEMO_PASSWORD: DineFlow-local-demo-2026!
+      TEST_DATABASE_URL: postgresql://dineflow:local-development-only@localhost:55439/dineflow_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: pnpm}
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      - run: PGPASSWORD=local-development-only createdb -h localhost -p 55439 -U dineflow dineflow_test
+      - run: DATABASE_URL="$TEST_DATABASE_URL" node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
+      - run: pnpm test:integration
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: browser-results, path: test-results}

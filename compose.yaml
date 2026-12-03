@@ -1,0 +1,8 @@
+services:
+  postgres:
+    extends: { file: compose.postgres.yaml, service: postgres }
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    ports: ["127.0.0.1:55439:5432"]
+volumes:
+  pgdata:

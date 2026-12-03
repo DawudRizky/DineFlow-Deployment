@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - argon2
+  - esbuild
+  - sharp
+
+catalog:
+  "@prisma/client": &prismaVersion "6.19.0"
+  "prisma": *prismaVersion
+  "argon2": "0.44.0"
+  "socket.io-client": "4.8.3"
+  "zod": "^3.25.76"

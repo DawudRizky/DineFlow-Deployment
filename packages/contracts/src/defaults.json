@@ -1,0 +1,7 @@
+{
+  "apiPrefix": "/api/v1",
+  "businessTimezone": "Asia/Jakarta",
+  "businessUtcOffset": "+07:00",
+  "locale": "id-ID",
+  "currency": "IDR"
+}

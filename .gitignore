@@ -1,0 +1,79 @@
+# Dependencies and package-manager caches (all workspace packages)
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/cache/
+
+# Build output and compiler/tool caches
+.next/
+dist/
+out/
+coverage/
+.cache/
+.turbo/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# Environment secrets; keep shareable templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and runtime process files
+*.log
+*.pid
+*.pid.lock
+report.*.json
+
+# Playwright artifacts and local browser authentication
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+
+# Runtime uploads only; apps/api/src/uploads contains source code
+/uploads/*
+!/uploads/.gitkeep
+/apps/api/uploads/*
+!/apps/api/uploads/.gitkeep
+
+# Local database storage and backups (keep Prisma migrations tracked)
+/backups/
+/data/
+/pgdata/
+*.dump
+*.sql.gz
+*.sql.gzip
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+
+# Local credentials and private keys
+*.key
+*.pem
+*.p12
+*.pfx
+.netrc
+.npmrc.local
+
+# OS and editor-local files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.swp
+*.swo
+*~
+*.orig
+
+# Local scratch directories
+/tmp/
+/temp/
