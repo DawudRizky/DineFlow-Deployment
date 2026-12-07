@@ -75,6 +75,20 @@ export default function Admin() {
             </div>
             <div className="report-grid">
               <section className="panel">
+                <h2>Pengembalian dana dalam periode</h2>
+                <p>
+                  Refund: <strong>{money(r.data.refunds ?? 0)}</strong>
+                </p>
+                <p>
+                  Penerimaan neto setelah refund:{" "}
+                  <strong>{money(r.data.netReceipts ?? r.data.total)}</strong>
+                </p>
+                <p className="muted">
+                  Penjualan di atas tetap bruto. Refund dihitung pada tanggal
+                  pengembalian, termasuk pembayaran dari periode sebelumnya.
+                </p>
+              </section>
+              <section className="panel">
                 <h2>Komponen penjualan</h2>
                 {[
                   ["Penjualan produk", r.data.subtotal],

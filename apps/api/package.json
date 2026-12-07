@@ -10,7 +10,9 @@
     "db:generate": "node --env-file=../../.env node_modules/prisma/build/index.js generate",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "tsx --env-file=../../.env prisma/seed.ts",
-    "db:demo": "tsx --env-file=../../.env prisma/demo.ts"
+    "db:demo": "tsx --env-file=../../.env prisma/demo.ts",
+    "db:demo:geng-ayam": "tsx --env-file=../../.env prisma/geng-ayam.ts",
+    "mail:verify": "tsx --env-file=../../.env prisma/verify-mail.ts"
   },
   "dependencies": {
     "@dineflow/contracts": "workspace:*",
@@ -26,9 +28,10 @@
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
     "multer": "^2.0.2",
+    "nodemailer": "10.6.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "sharp": "^0.34.5",
+    "sharp": "0.35.6",
     "socket.io": "^4.8.1",
     "zod": "catalog:"
   },
@@ -36,6 +39,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.5",
     "@types/multer": "^2.0.0",
+    "@types/nodemailer": "8.0.2",
     "prisma": "catalog:"
   }
 }

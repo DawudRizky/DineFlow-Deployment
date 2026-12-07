@@ -1,6 +1,8 @@
 "use client";
 import {
   settingsLimits,
+  buildReceiptIdentity,
+  type StaffIdentity,
   themes,
   themeLabels,
   paperWidths,
@@ -12,6 +14,7 @@ import {
   z,
 } from "@dineflow/contracts";
 import { useEffect, useState } from "react";
+import { ReceiptIdentityHeader } from "../../../components/receipt-identity";
 import { BasisPointsField } from "../../../components/basis-points-field";
 import { ImageUploadField } from "../../../components/image-upload-field";
 import { ErrorMessage, Field, Loading } from "../../../components/ui";
@@ -19,6 +22,7 @@ import { api } from "../../../lib/api";
 import { useAction, useResource } from "../../../lib/hooks";
 type Settings = z.infer<typeof settingsSchema>;
 export default function SettingsPage() {
+  const user = useResource<StaffIdentity>("/auth/me");
   const r = useResource<Catalog>("/pos/catalog");
   const a = useAction(r.reload);
   const uploadAction = useAction();
@@ -30,6 +34,11 @@ export default function SettingsPage() {
     }
   }, [r.data]);
   if (!draft) return <Loading />;
+  const receipt = buildReceiptIdentity(draft, {
+    name: user.data?.organization?.name ?? draft.name,
+    tagline: user.data?.organization?.tagline,
+    logoKey: user.data?.organization?.logoKey,
+  });
   return (
     <>
       <div className="page-heading">
@@ -114,6 +123,75 @@ export default function SettingsPage() {
               />
             </Field>
           </div>
+          <fieldset>
+            <legend>Identitas struk outlet</legend>
+            <p className="muted">
+              Pengaturan ini disalin saat tagihan diterbitkan. Struk dan tagihan
+              lama tetap memakai identitas semula.
+            </p>
+            <div className="form-grid">
+              {(
+                [
+                  { key: "receiptName", label: "Nama pada struk", max: 100 },
+                  { key: "receiptPhone", label: "Telepon pada struk", max: 50 },
+                  { key: "receiptEmail", label: "Email pada struk", max: 200 },
+                  {
+                    key: "receiptWebsite",
+                    label: "Website pada struk",
+                    max: 200,
+                  },
+                ] as const
+              ).map((f) => (
+                <Field label={f.label} key={f.key}>
+                  <input
+                    type={
+                      f.key === "receiptEmail"
+                        ? "email"
+                        : f.key === "receiptWebsite"
+                          ? "url"
+                          : "text"
+                    }
+                    value={draft[f.key] ?? ""}
+                    maxLength={f.max}
+                    placeholder={
+                      f.key === "receiptName" ? "Ikuti nama bisnis" : undefined
+                    }
+                    onChange={(e) =>
+                      setDraft({ ...draft, [f.key]: e.target.value })
+                    }
+                  />
+                </Field>
+              ))}
+              <Field label="Judul tambahan struk">
+                <textarea
+                  maxLength={200}
+                  value={draft.receiptHeader ?? ""}
+                  onChange={(e) =>
+                    setDraft({ ...draft, receiptHeader: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Alamat pada struk">
+                <textarea
+                  maxLength={300}
+                  value={draft.receiptAddress ?? ""}
+                  onChange={(e) =>
+                    setDraft({ ...draft, receiptAddress: e.target.value })
+                  }
+                />
+              </Field>
+            </div>
+            <label className="option">
+              <input
+                type="checkbox"
+                checked={draft.receiptShowLogo !== false}
+                onChange={(e) =>
+                  setDraft({ ...draft, receiptShowLogo: e.target.checked })
+                }
+              />
+              Tampilkan logo pada struk
+            </label>
+          </fieldset>
           <label className="option">
             <input
               type="checkbox"
@@ -177,6 +255,23 @@ export default function SettingsPage() {
             Simpan pengaturan
           </button>
         </form>
+      </section>
+      <section className="panel">
+        <h2>Pratinjau identitas struk</h2>
+        <p className="muted">
+          Pratinjau identitas saja, tanpa membuat tagihan atau pembayaran.
+        </p>
+        <article
+          className="thermal receipt-settings-preview"
+          style={{
+            width: `${Number(draft.paperWidth) - 6}mm`,
+            maxWidth: "100%",
+          }}
+        >
+          <ReceiptIdentityHeader identity={receipt} />
+          <hr />
+          <p className="center">{receipt.footer}</p>
+        </article>
       </section>
     </>
   );

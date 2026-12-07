@@ -3,13 +3,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 WORKDIR /app
 
 FROM base AS build
+ARG NEXT_PUBLIC_PLATFORM_NAME=Flowbase
+ENV NEXT_PUBLIC_PLATFORM_NAME=$NEXT_PUBLIC_PLATFORM_NAME
+ENV API_INTERNAL_URL=http://api:3001
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 RUN pnpm install --frozen-lockfile
-COPY . .
+COPY tsconfig*.json ./
+COPY apps ./apps
+COPY packages ./packages
+COPY scripts ./scripts
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm --filter @dineflow/api exec prisma generate
 RUN pnpm build
 

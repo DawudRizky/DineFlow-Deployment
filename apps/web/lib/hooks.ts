@@ -1,42 +1,55 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { api } from "./api";
 export function useResource<T>(path: string | null, live = false) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState<{
+    path: string | null;
+    data: T | null;
+    error: string;
+  } | null>(null);
+  const sequence = useRef(0);
   const reload = useCallback(async () => {
+    const request = ++sequence.current;
     if (!path) {
-      setLoading(false);
+      setSnapshot({ path, data: null, error: "" });
       return;
     }
     try {
-      setData(await api<T>(path));
-      setError("");
+      const data = await api<T>(path);
+      if (request === sequence.current) setSnapshot({ path, data, error: "" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Tidak dapat memuat data");
-    } finally {
-      setLoading(false);
+      if (request === sequence.current)
+        setSnapshot({
+          path,
+          data: null,
+          error: e instanceof Error ? e.message : "Tidak dapat memuat data",
+        });
     }
   }, [path]);
   useEffect(() => {
     void reload();
-    if (!live) return;
-    const socket = io({
-      path: "/socket.io",
-      transports: ["polling", "websocket"],
-    });
-    socket.on("connect", reload);
-    socket.on("change", reload);
-    const timer = setInterval(reload, 8000);
+    const socket = live
+      ? io({ path: "/socket.io", transports: ["polling", "websocket"] })
+      : null;
+    socket?.on("connect", reload);
+    socket?.on("change", reload);
+    const timer = live ? setInterval(reload, 8000) : undefined;
     return () => {
-      socket.disconnect();
+      sequence.current++;
+      socket?.disconnect();
       clearInterval(timer);
     };
   }, [reload, live]);
-  return { data, error, loading, reload };
+  const current = snapshot?.path === path ? snapshot : null;
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? "",
+    loading: !!path && !current,
+    reload,
+  };
 }
+
 export function useAction(reload?: () => Promise<void>) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

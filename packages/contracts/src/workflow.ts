@@ -1,10 +1,11 @@
 import { isVoidedOrder } from "./policies";
-export const roles = ["OWNER", "CASHIER", "KITCHEN"] as const;
+export const roles = ["OWNER", "CASHIER", "KITCHEN", "MANAGER", "FINANCE", "VIEWER"] as const;
 export type Role = (typeof roles)[number];
 export const staffPermissions = {
   pos: ["OWNER", "CASHIER"],
-  kitchen: roles,
+  kitchen: ["OWNER", "CASHIER", "KITCHEN"],
   admin: ["OWNER"],
+  finance: ["OWNER", "MANAGER", "FINANCE", "VIEWER"],
 } as const satisfies Record<string, readonly Role[]>;
 export type StaffArea = keyof typeof staffPermissions;
 export const canAccessArea = (role: Role, area: StaffArea) =>

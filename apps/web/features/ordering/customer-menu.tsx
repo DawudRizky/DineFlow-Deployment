@@ -1,6 +1,11 @@
 "use client";
-import { joinCodePolicy, locationLabel, Catalog } from "@dineflow/contracts";
-import { MapPin, ReceiptText, Sparkles, UtensilsCrossed } from "lucide-react";
+import {
+  platformName,
+  joinCodePolicy,
+  locationLabel,
+  Catalog,
+} from "@dineflow/contracts";
+import { MapPin, ReceiptText, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ErrorMessage, Field, Loading } from "../../components/ui";
@@ -50,7 +55,10 @@ export function CustomerMenu({
       ? `${slug}:table:${table.id}`
       : `${slug}:takeaway`;
   return (
-    <main className={`guest theme-${c.outlet.theme}`}>
+    <main
+      className={`guest theme-${c.outlet.theme}`}
+      style={{ borderTop: `5px solid ${c.outlet.primaryColor || "#245c48"}` }}
+    >
       <header className="guest-header">
         <Link href="/" className="brand">
           {c.outlet.logoKey ? (
@@ -60,7 +68,7 @@ export function CustomerMenu({
               alt=""
             />
           ) : (
-            <UtensilsCrossed size={24} />
+            <Store size={24} />
           )}
           {c.outlet.name}
           <span className="brand-dot">●</span>
@@ -110,36 +118,24 @@ export function CustomerMenu({
       <section className="menu-hero">
         <div>
           <span className="eyebrow">
-            <span className="tiny-line" /> DIBUAT SEGAR, DINIKMATI PERLAHAN
+            <span className="tiny-line" />{" "}
+            {c.outlet.tagline || "SELAMAT DATANG"}
           </span>
-          <h1>
-            Sedikit jeda.
-            <br />
-            <em>Banyak rasa.</em>
-          </h1>
+          <h1>{c.outlet.name}</h1>
           <p>
-            Temukan favoritmu, isi nampanmu.
-            <br />
-            Biar kami yang menyiapkan sisanya.
+            {c.outlet.description || "Temukan pilihan produk dan layanan kami."}
           </p>
           <span className="hero-note">
-            <Sparkles size={15} /> Pilihan hangat untuk momen yang baik
+            <Sparkles size={15} />{" "}
+            {c.outlet.tagline || "Pilihan untuk kebutuhan Anda"}
           </span>
         </div>
         <div className="hero-illustration">
-          <span className="hero-stamp">
-            FRESHLY
-            <br />
-            BAKED
-            <br />
-            <span>EVERY DAY</span>
-          </span>
-          <img src="/pastry.svg" alt="Ilustrasi roti artisan" />
-          <span className="hero-handwritten">
-            a little happiness,
-            <br />
-            fresh from the oven.
-          </span>
+          {c.outlet.coverKey ? (
+            <img src={`/uploads/${c.outlet.coverKey}`} alt={c.outlet.name} />
+          ) : (
+            <Store size={96} aria-hidden="true" />
+          )}
         </div>
       </section>
       {contextReady && c.sessionStatus === "BILLING" && (
@@ -216,8 +212,8 @@ export function CustomerMenu({
         onOrdered={(o) => setOrderToken(o.publicToken)}
       />
       <footer className="guest-footer">
-        <span className="brand">DineFlow</span>
-        <span>Disajikan dengan hati. Dinikmati tanpa buru-buru.</span>
+        <span className="brand">{platformName}</span>
+        <span>{c.outlet.tagline || c.outlet.name}</span>
       </footer>
     </main>
   );

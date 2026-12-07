@@ -1,3 +1,20 @@
+import { RecoveryService } from "./auth/recovery.service";
+import { InvitationsService } from "./workspaces/invitations.service";
+import {
+  InvitationsController,
+  InvitationAcceptanceController,
+} from "./workspaces/invitations.controller";
+import { OnboardingService } from "./workspaces/onboarding.service";
+import { OnboardingController } from "./workspaces/onboarding.controller";
+import { PublicModuleGuard } from "./workspaces/public-module.guard";
+import { FinanceService } from "./finance/finance.service";
+import { FinanceController } from "./finance/finance.controller";
+import { RefundsService } from "./finance/refunds.service";
+import { EvidenceController } from "./finance/evidence.controller";
+import { ReportsController } from "./finance/reports.controller";
+import { ReportsService } from "./finance/reports.service";
+import { WorkspacesService } from "./workspaces/workspaces.service";
+import { WorkspacesController } from "./workspaces/workspaces.controller";
 import { Controller, Get, Global, Module } from "@nestjs/common";
 import { AdminController } from "./admin/admin.controller";
 import { AdminService } from "./admin/admin.service";
@@ -47,6 +64,13 @@ class HealthController {
 @Module({
   imports: [CoreModule, CatalogTablesModule, OrdersModule],
   controllers: [
+    OnboardingController,
+    InvitationsController,
+    InvitationAcceptanceController,
+    FinanceController,
+    EvidenceController,
+    ReportsController,
+    WorkspacesController,
     HealthController,
     AuthController,
     PublicController,
@@ -57,6 +81,14 @@ class HealthController {
     UploadsController,
   ],
   providers: [
+    PublicModuleGuard,
+    RecoveryService,
+    InvitationsService,
+    OnboardingService,
+    FinanceService,
+    RefundsService,
+    ReportsService,
+    WorkspacesService,
     BillingService,
     PrintingService,
     AdminService,

@@ -1,8 +1,9 @@
+import { platformName } from "@dineflow/contracts";
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "DineFlow — Scan. Order. Serve.",
-  description: "Menu pilihan, pesanan nyaman, operasional lebih mengalir.",
+  title: `${platformName} - Monitoring cashflow bisnis`,
+  description: "Pantau arus kas dan operasional bisnis dalam satu workspace.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

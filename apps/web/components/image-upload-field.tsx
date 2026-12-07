@@ -7,11 +7,13 @@ export function ImageUploadField({
   disabled = false,
   run,
   onUploaded,
+  upload = uploadImage,
 }: {
   label: string;
   disabled?: boolean;
   run: (action: () => Promise<void>) => Promise<unknown>;
   onUploaded: (key: string) => void;
+  upload?: (file: File) => Promise<string>;
 }) {
   return (
     <Field label={label}>
@@ -25,7 +27,7 @@ export function ImageUploadField({
           if (file)
             void run(async () => {
               try {
-                onUploaded(await uploadImage(file));
+                onUploaded(await upload(file));
               } finally {
                 input.value = "";
               }

@@ -1,6 +1,9 @@
+import { currentAccess, assertAccounts } from "../auth/access-policy";
+import { FinanceService } from "../finance/finance.service";
 import { jsonSnapshot } from "../core/snapshot";
 import {
   isNonVoidBill,
+  buildReceiptIdentity,
   isVoidedOrder,
   paginationLimits,
   paymentSchema,
@@ -17,6 +20,7 @@ export class BillingService {
   constructor(
     private readonly db: Database,
     private readonly commands: Commands,
+    private readonly finance: FinanceService,
   ) {}
   issue(user: Identity, sessionId: string, key?: string) {
     return this.commands.run(
@@ -29,7 +33,7 @@ export class BillingService {
           include: {
             orders: { include: { lines: true } },
             bills: true,
-            outlet: true,
+            outlet: { include: { organization: true } },
             table: true,
           },
         });
@@ -56,10 +60,11 @@ export class BillingService {
             ...amounts,
             lines: jsonSnapshot(orders.flatMap((o) => o.lines)),
             outletSnapshot: {
-              name: session.outlet.name,
-              table: session.table?.label ?? null,
-              footer: session.outlet.footer,
-              paperWidth: session.outlet.paperWidth,
+              ...buildReceiptIdentity(
+                session.outlet,
+                session.outlet.organization,
+                session.table?.label ?? null,
+              ),
               serviceBps: session.outlet.serviceBps,
               taxBps: session.outlet.taxBps,
               taxOnService: session.outlet.taxOnService,
@@ -110,48 +115,84 @@ export class BillingService {
     input: z.infer<typeof paymentSchema>,
     key?: string,
   ) {
-    return this.commands.run(`${user.id}:pay:${id}`, key, input, async (tx) => {
-      const bill = await tx.bill.findFirst({
-        where: { id, outletId: user.outletId },
-        include: { payment: true, outlet: true, session: true },
-      });
-      ensure(
-        bill &&
-          bill.status === "ISSUED" &&
-          !bill.payment &&
-          bill.session.status === "BILLING",
-        "Tagihan tidak aktif atau sudah dibayar",
-      );
-      ensure(
-        bill.outlet.paymentMethods.includes(input.method),
-        "Metode pembayaran tidak tersedia",
-      );
-      if (input.method === "CASH")
+    return this.commands.run(
+      `${user.id}:pay:${id}`,
+      key,
+      input,
+      async (tx) => {
+        const bill = await tx.bill.findFirst({
+          where: { id, outletId: user.outletId },
+          include: { payment: true, outlet: true, session: true },
+        });
         ensure(
-          input.tendered !== undefined && input.tendered >= bill.total,
-          "Uang diterima kurang dari tagihan",
+          bill &&
+            bill.status === "ISSUED" &&
+            !bill.payment &&
+            bill.session.status === "BILLING",
+          "Tagihan tidak aktif atau sudah dibayar",
         );
-      else
         ensure(
-          input.verified,
-          "Kasir wajib memverifikasi dana melalui aplikasi merchant/terminal",
+          bill.outlet.paymentMethods.includes(input.method),
+          "Metode pembayaran tidak tersedia",
         );
-      const payment = await tx.payment.create({
-        data: {
-          billId: id,
-          method: input.method,
-          tendered: input.method === "CASH" ? input.tendered : null,
-          change: input.method === "CASH" ? input.tendered! - bill.total : 0,
-          reference: input.reference,
-          cashierId: user.id,
-          cashierName: user.name,
-        },
-      });
-      await tx.bill.update({ where: { id }, data: { status: "PAID" } });
-      await audit(tx, user.outletId, user.id, "payment.succeeded", payment.id);
-      await event(tx, user.outletId, "payment.succeeded", id);
-      return payment;
-    });
+        if (input.method === "CASH")
+          ensure(
+            input.tendered !== undefined && input.tendered >= bill.total,
+            "Uang diterima kurang dari tagihan",
+          );
+        else
+          ensure(
+            input.verified,
+            "Kasir wajib memverifikasi dana melalui aplikasi merchant/terminal",
+          );
+        const payment = await tx.payment.create({
+          data: {
+            billId: id,
+            method: input.method,
+            tendered: input.method === "CASH" ? input.tendered : null,
+            change: input.method === "CASH" ? input.tendered! - bill.total : 0,
+            reference: input.reference,
+            cashierId: user.id,
+            cashierName: user.name,
+          },
+        });
+        await this.finance.payment(tx, user, payment, bill.total);
+        await tx.bill.update({ where: { id }, data: { status: "PAID" } });
+        await audit(
+          tx,
+          user.outletId,
+          user.id,
+          "payment.succeeded",
+          payment.id,
+        );
+        await event(tx, user.outletId, "payment.succeeded", id);
+        return payment;
+      },
+      async (tx) => {
+        const policy = await currentAccess(tx, user, "pos.pay");
+        const paid = await tx.payment.findFirst({
+          where: { billId: id, bill: { outletId: user.outletId } },
+        });
+        if (paid) {
+          const journal = await tx.journal.findUnique({
+            where: { sourceId: paid.id },
+            include: { entries: { include: { account: true } } },
+          });
+          if (journal)
+            assertAccounts(
+              policy,
+              journal.entries
+                .filter((e) => e.account.type !== "COUNTERPART")
+                .map((e) => e.accountId),
+            );
+          else
+            ensure(
+              policy.accountScope === "ALL",
+              "Pembayaran lama tidak tersedia dalam cakupan akun",
+            );
+        } else await this.finance.paymentTarget(tx, user, input.method);
+      },
+    );
   }
   history(outletId: string, query: { search?: string; page?: number }) {
     const search = query.search?.slice(0, 100);
@@ -194,7 +235,7 @@ export class BillingService {
           : {}),
       },
       include: {
-        payment: true,
+        payment: { include: { refunds: { select: { amount: true } } } },
         session: { select: { table: { select: { label: true } } } },
       },
       orderBy: { createdAt: "desc" },

@@ -12,3 +12,9 @@ playwright-report
 /uploads
 /apps/api/uploads
 *.log
+
+# Local recovery material and database exports never belong in an image.
+backups
+*.dump
+tmp
+temp

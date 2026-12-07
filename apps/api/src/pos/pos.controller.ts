@@ -19,7 +19,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { z } from "zod";
-import { Identity, Roles, Staff, StaffGuard } from "../auth/auth";
+import { Identity, Roles, Requires, Staff, StaffGuard } from "../auth/auth";
 import { BillingService } from "../billing/billing.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { parse } from "../core/http";
@@ -118,7 +118,7 @@ export class PosController {
       key,
     );
   }
-  @Post("bills/:id/payments") pay(
+  @Post("bills/:id/payments") @Requires("pos.pay") pay(
     @Staff() u: Identity,
     @Param("id") v: string,
     @Body() body: unknown,

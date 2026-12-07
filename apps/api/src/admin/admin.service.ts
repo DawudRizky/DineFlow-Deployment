@@ -149,12 +149,17 @@ export class AdminService {
       return { ok: true };
     });
   }
-  staff(outletId: string) {
-    return this.db.user.findMany({
+  async staff(outletId: string) {
+    const memberships = await this.db.membership.findMany({
       where: { outletId },
-      select: { id: true, email: true, name: true, role: true, active: true },
-      orderBy: { name: "asc" },
+      include: { user: { select: { id: true, email: true, name: true } } },
+      orderBy: { user: { name: "asc" } },
     });
+    return memberships.map((m) => ({
+      ...m.user,
+      role: m.role,
+      active: m.active,
+    }));
   }
   async saveStaff(
     user: Identity,
@@ -168,14 +173,41 @@ export class AdminService {
           where: { id, outletId: user.outletId },
         });
         ensure(current, "Staf tidak ditemukan");
-        await ensureOwnerRemains(tx, current, { role: input.role });
+        ensure(
+          (await tx.membership.count({
+            where: { userId: id },
+          })) <= 1,
+          "Akun digunakan di beberapa outlet. Ubah peran melalui Identitas & modul; profil dan sandi tidak dapat diubah oleh admin outlet",
+        );
+        const membership = await tx.membership.findUniqueOrThrow({
+          where: { userId_outletId: { userId: id, outletId: user.outletId } },
+        });
+        await ensureOwnerRemains(
+          tx,
+          { ...current, role: membership.role, active: membership.active },
+          { role: input.role },
+        );
+        await tx.invitation.updateMany({
+          where: {
+            outletId: user.outletId,
+            OR: [{ email: current.email }, { createdBy: current.id }],
+            acceptedAt: null,
+            revokedAt: null,
+          },
+          data: { revokedAt: new Date(), encryptedToken: null },
+        });
         await tx.staffSession.deleteMany({ where: { userId: id } });
       }
       const { password: _password, ...data } = input;
       const result = id
         ? await tx.user.update({
             where: { id },
-            data: { ...data, email: normalizeEmail(data.email), passwordHash },
+            data: {
+              ...data,
+              email: normalizeEmail(data.email),
+              passwordHash,
+              credentialVersion: { increment: 1 },
+            },
           })
         : await tx.user.create({
             data: {
@@ -191,13 +223,43 @@ export class AdminService {
   }
   async disableStaff(user: Identity, id: string) {
     return this.db.serial(async (tx) => {
-      const current = await tx.user.findFirst({
-        where: { id, outletId: user.outletId },
+      const membership = await tx.membership.findUnique({
+        where: { userId_outletId: { userId: id, outletId: user.outletId } },
       });
-      ensure(current, "Staf tidak ditemukan");
-      await ensureOwnerRemains(tx, current, { active: false });
-      await tx.user.update({ where: { id }, data: { active: false } });
-      await tx.staffSession.deleteMany({ where: { userId: id } });
+      ensure(membership, "Staf tidak ditemukan");
+      await ensureOwnerRemains(
+        tx,
+        {
+          id,
+          outletId: user.outletId,
+          role: membership.role,
+          active: membership.active,
+        },
+        { active: false },
+      );
+      const target = await tx.user.findUniqueOrThrow({ where: { id } });
+      await tx.invitation.updateMany({
+        where: {
+          outletId: user.outletId,
+          OR: [{ email: target.email }, { createdBy: target.id }],
+          acceptedAt: null,
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date(), encryptedToken: null },
+      });
+      await tx.membership.update({
+        where: { id: membership.id },
+        data: { active: false },
+      });
+      await tx.staffSession.deleteMany({
+        where: {
+          userId: id,
+          OR: [
+            { outletId: user.outletId },
+            ...(target.outletId === user.outletId ? [{ outletId: null }] : []),
+          ],
+        },
+      });
       await audit(tx, user.outletId, user.id, "staff.disable", id);
       return { ok: true };
     });
@@ -250,7 +312,16 @@ export class AdminService {
         items[line.name] = item;
       }
     }
+    const refunds =
+      (
+        await this.db.paymentRefund.aggregate({
+          where: { outletId, createdAt: { gte: start, lte: end } },
+          _sum: { amount: true },
+        })
+      )._sum.amount ?? 0;
     return {
+      refunds,
+      netReceipts: total - refunds,
       from,
       to,
       total,

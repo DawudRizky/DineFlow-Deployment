@@ -1,3 +1,25 @@
+# Flowbase development
+
+Current Flowbase deployment/recovery instructions: [production readiness and executed local checks](docs/flowbase-production-readiness.md). All six local implementation/preparation stages are complete; actual public deployment and external SMTP/off-site backup setup are still pending.
+
+The application now starts with business cashflow. See [architecture and migration plan](docs/flowbase-architecture.md) and [implementation status](docs/flowbase-progress.md) for verified scope and limitations.
+
+- Consolidated cashflow: `/finance/consolidated` (**Laporan gabungan**), with branch filters, account-scoped totals/comparison and authorized CSV export. See [report scope](docs/flowbase-consolidated-reports.md).
+- Business dashboard: `/finance`; accounts, transactions, categories, transfers and CSV reports are linked in navigation.
+- Dummy Geng Ayam: `pnpm db:demo:geng-ayam` with `DEMO_PASSWORD` set; creates seven staff accounts, two outlets, cashflow/refund/settlement examples and demo images. See [accounts and asset storage](docs/geng-ayam-demo.md).
+- New business registration: `/staff/register`; existing users can add businesses and outlets at `/workspaces`.
+- New owners resume guided setup at `/onboarding`. Owners create private, expiring team links at `/business`; recipients accept at `/staff/invitation`.
+- Password recovery: `/staff/forgot-password`. Configure SMTP and `LINK_TOKEN_KEY` before activating external delivery; run `pnpm mail:verify` to check connection/authentication without sending mail. See [setup and security behavior](docs/flowbase-onboarding-access.md).
+- Business name, slogan, logo, cover, colors and optional operational modules: `/business`.
+- Per-member permissions and financial account assignments: `/business` > Izin anggota dan akun keuangan. Restrictions also apply to reports, CSV and POS payment destinations; invitations can carry the initial policy. See [access behavior and limits](docs/flowbase-permissions.md).
+- Account/category editing and archive/restore, payment-account mapping and receipt contact identity are now available. See [customization phase](docs/flowbase-customization.md); receipt settings are at `/admin/settings`.
+- Platform name: `NEXT_PUBLIC_PLATFORM_NAME` at web build time (local: `apps/web/.env.local`; Docker: `.env.production` then rebuild).
+- Refund pembayaran sebagian/penuh: tombol **Refund pembayaran** pada riwayat POS atau jurnal penerimaan POS. Bukti gambar privat: tombol **Bukti transaksi** pada jurnal/refund. Payout dilakukan manual di luar aplikasi. See [refund and evidence limits](docs/flowbase-refunds-evidence.md).
+- Existing POS, orders, public store links and print history remain available when their modules are enabled.
+- After backing up local data, run `pnpm db:generate` and `pnpm db:migrate`. This adds memberships and an empty ledger; it does not import old receipts. Validate and enter opening balances at financial cutover to avoid counting historical receipts twice.
+
+## Existing operational documentation
+
 # DineFlow
 
 Panduan baru: [data dummy](#data-dummy-lengkap) dan [tutorial deploy VPS](#tutorial-deploy-vps).
@@ -38,137 +60,14 @@ Seed memakai service aplikasi yang sama untuk harga, pajak, transisi, idempotenc
 
 ## Tutorial deploy VPS
 
-Target: VPS Ubuntu, satu instalasi dan satu API replica. Siapkan domain dengan DNS A/AAAA menuju VPS, akses SSH, [Docker Engine](https://docs.docker.com/engine/install/ubuntu/), [Compose plugin](https://docs.docker.com/compose/install/linux/) dan [Caddy pada host](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Buka port 80/443 dan port SSH sesuai server. Database/API tidak perlu port publik.
+Panduan deployment terbaru ada di **[Deployment Flowbase, staging, aset, backup dan update](docs/deploy-flowbase.md)**. Panduan tersebut menggantikan langkah deployment DineFlow lama di README ini dan mengikuti konfigurasi Compose saat ini.
 
-### 1. Source dan environment
+- Instalasi baru: production dengan HTTPS langsung, secret terpisah, migrasi dan pendaftaran owner.
+- Staging: database/volume terpisah, termasuk seed **Geng Ayam** dan akun dummy.
+- Aset: volume `images` untuk logo/foto publik dan PostgreSQL untuk bukti transaksi privat.
+- Update: backup terenkripsi sebelum migrasi, pertahankan nama proyek/volume, lalu verifikasi dan siapkan rollback.
 
-Upload source ke `/srv/dineflow`, termasuk lockfile, apps, packages, infra, Dockerfile dan semua file Compose. Perintah deploy berikut memakai **Bash di VPS**, bukan PowerShell lokal.
-
-```bash
-cd /srv/dineflow
-cp .env.production.example .env.production
-chmod 600 .env.production
-openssl rand -hex 24
-nano .env.production
-```
-
-Isi `POSTGRES_PASSWORD` dengan hasil acak tadi, `APP_ORIGIN=https://roti.domain-anda.com` tanpa path/trailing slash, dan `PROXY_PORT=8085`. Password hex menghindari masalah karakter URL database. Jangan commit file rahasia ini. Mengganti password env saja tidak mengganti password PostgreSQL dalam volume lama.
-
-Definisikan fungsi berikut sekali pada shell yang sama agar konfigurasi selalu konsisten:
-
-```bash
-dcprod() { docker compose -p dineflow --env-file .env.production -f compose.production.yaml "$@"; }
-dcprod config --quiet
-dcprod build
-dcprod up -d postgres
-dcprod run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
-```
-
-Build memasang dependency, menghasilkan Prisma Client, dan mengompilasi API/web dalam image. Jika migrasi terlalu cepat, tunggu PostgreSQL healthy melalui `dcprod ps` lalu ulangi migrasi.
-
-### 2. Owner produksi
-
-Gunakan bootstrap pada database tanpa pengguna. Jangan jalankan seed dummy di produksi. Password minimal 16 karakter; slug disarankan huruf kecil, angka dan tanda hubung, misalnya `roti-jaya`.
-
-```bash
-read -r -p 'Email owner: ' OWNER_EMAIL
-read -r -s -p 'Password owner (minimal 16 karakter): ' OWNER_PASSWORD
-printf '\n'
-read -r -p 'Nama toko: ' OUTLET_NAME
-read -r -p 'Slug toko: ' OUTLET_SLUG
-export OWNER_EMAIL OWNER_PASSWORD OUTLET_NAME OUTLET_SLUG
-dcprod run --rm --no-deps -e OWNER_EMAIL -e OWNER_PASSWORD -e OUTLET_NAME -e OUTLET_SLUG api node node_modules/tsx/dist/cli.mjs apps/api/prisma/bootstrap.ts
-unset OWNER_EMAIL OWNER_PASSWORD OUTLET_NAME OUTLET_SLUG
-dcprod up -d
-dcprod ps
-curl --fail http://127.0.0.1:8085/api/v1/health/ready
-```
-
-Bootstrap menolak instalasi yang sudah mempunyai pengguna. Setelah login, owner membuat kategori, menu, staf dan meja jika diperlukan. Toko takeaway tidak wajib membuat meja.
-
-### 3. HTTPS dan domain
-
-Tambahkan blok berikut ke `/etc/caddy/Caddyfile`, pertahankan konfigurasi domain lain:
-
-```caddyfile
-roti.domain-anda.com {
-    reverse_proxy 127.0.0.1:8085
-}
-```
-
-```bash
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-curl --fail https://roti.domain-anda.com/api/v1/health/ready
-```
-
-Caddy mengurus [HTTPS otomatis](https://caddyserver.com/docs/automatic-https) setelah DNS/port sesuai dan mendukung [WebSocket](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy). Domain harus sama dengan `APP_ORIGIN`; cookie produksi memerlukan HTTPS.
-
-- Staf: `https://roti.domain-anda.com/staff/login`.
-- Pelanggan: `https://roti.domain-anda.com/m/roti-jaya`, sesuaikan slug bootstrap.
-- Pintasan meja: `https://roti.domain-anda.com/m/roti-jaya?table=01` jika meja 01 tersedia.
-
-Tes login setiap peran, pemesanan dari HP, pembaruan dapur, pembayaran, upload dan cetak sebelum dipakai berjualan. Gunakan domain pada HP, karena localhost menunjuk perangkat itu sendiri.
-
-### 4. Staging dengan dummy
-
-Salin `.env.production.example` menjadi `.env.staging`, lindungi dengan `chmod 600`. Isi password database tersendiri, `APP_ORIGIN=https://uji.domain-anda.com` dan `PROXY_PORT=8086`. Nama proyek berbeda membuat [network/volume terpisah](https://docs.docker.com/compose/how-tos/project-name/).
-
-```bash
-dcstage() { docker compose -p dineflow-staging --env-file .env.staging -f compose.production.yaml "$@"; }
-dcstage config --quiet
-dcstage build
-dcstage up -d postgres
-dcstage run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
-read -r -s -p 'Password dummy (minimal 12 karakter): ' DEMO_PASSWORD
-printf '\n'
-export DEMO_PASSWORD
-dcstage run --rm --no-deps -e NODE_ENV=development -e DEMO_PASSWORD api node node_modules/tsx/dist/cli.mjs apps/api/prisma/demo.ts
-unset DEMO_PASSWORD
-dcstage up -d
-```
-
-Override development hanya pada container seed sekali jalan; API staging tetap production dengan HTTPS. Jangan gunakan `dcprod` untuk langkah ini. Tambahkan blok Caddy subdomain staging ke port 8086, validasi/reload seperti langkah 3. Buka `/m/uji-roti` dan gunakan akun dummy di atas. Bootstrap tidak diperlukan karena seed membuat akun uji. Batasi akses staging bila berisi informasi internal.
-
-### 5. Backup dan update
-
-Definisikan lagi fungsi `dcprod` jika membuka sesi SSH baru. Sebelum update, ambil backup:
-
-```bash
-mkdir -p backups
-chmod 700 backups
-stamp=$(date +%Y%m%d-%H%M%S)
-dcprod exec -T postgres pg_dump -U dineflow -d dineflow -Fc -f /tmp/dineflow-backup.dump
-dcprod cp postgres:/tmp/dineflow-backup.dump "backups/database-$stamp.dump"
-dcprod exec -T api tar -C /data/uploads -czf /tmp/dineflow-images.tar.gz .
-dcprod cp api:/tmp/dineflow-images.tar.gz "backups/images-$stamp.tar.gz"
-chmod 600 backups/*
-```
-
-Lakukan saat penulisan data dihentikan agar database dan gambar konsisten. Simpan salinan terenkripsi di luar VPS, dan latih restore di lingkungan terpisah; lihat [pemulihan](docs/deployment.md#backup-and-restore).
-
-Setelah source baru tersedia:
-
-```bash
-dcprod build
-dcprod run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
-dcprod up -d
-dcprod ps
-dcprod logs --tail=100 api web proxy
-```
-
-Volume mempertahankan database/gambar saat container diganti. Jangan gunakan `docker compose down -v` untuk update karena menghapus volume. Rollback image tidak membatalkan migrasi; tinjau kompatibilitas atau gunakan prosedur restore terencana.
-
-| Masalah | Pemeriksaan |
-|---|---|
-| Connection refused / 502 | `dcprod ps`, logs API/web/proxy, port dan Caddy |
-| Migrasi gagal | Database healthy; password env sesuai volume lama |
-| API menolak start | APP_ORIGIN wajib HTTPS; password bukan placeholder |
-| Login gagal | Domain sesuai APP_ORIGIN, HTTPS dan cookie browser |
-| Upload gagal | `/data/uploads` dapat ditulis pengguna container node (UID 1000) |
-| Bootstrap ditolak | Sudah ada pengguna; gunakan akun sebelumnya |
-
-Deploy ke VPS nyata belum dilakukan. DNS, sertifikat, firewall, backup dan akses domain perlu diverifikasi pada server tujuan.
+Baca [hasil pengujian dan batas kesiapan produksi](docs/flowbase-production-readiness.md) serta [akun/aset Geng Ayam](docs/geng-ayam-demo.md). Deployment ke VPS/domain nyata belum dilakukan.
 
 Sistem toko roti untuk takeaway dan dine-in opsional: menu QR dengan nampan interaktif, POS kasir, dapur, tagihan, pembayaran manual, struk, serta pengelolaan outlet. Pelanggan dapat langsung memesan tanpa kode meja; toko tanpa meja memakai nomor pesanan. Bahasa Indonesia, IDR integer rupiah, waktu bisnis Asia/Jakarta.
 
@@ -290,6 +189,6 @@ Sesi staf/guest memakai token acak 256-bit yang disimpan dalam database dalam be
 
 Pembayaran noncash adalah pencatatan oleh kasir, bukan integrasi gateway. Satu pembayaran penuh per bill; tidak ada refund, partial payment atau split bill. Browser print tidak dapat membuktikan printer berhasil mencetak; hasil awal UNKNOWN dan harus dikonfirmasi staf. Tidak ada silent print.
 
-Layar kasir saat ini memuat maksimal 200 pesanan terbaru; history tagihan dipaginasi 50 per halaman. Laporan menghitung settlement berhasil, memisahkan subtotal/service/pajak, tidak menghitung laba. Label produk terlaris dikelompokkan berdasarkan nama snapshot. Belum ada ingredient inventory, shift, promo, multi-outlet SaaS atau subscription.
+Layar kasir saat ini memuat maksimal 200 pesanan terbaru; history tagihan dipaginasi 50 per halaman. Laporan menghitung settlement berhasil, memisahkan subtotal/service/pajak, tidak menghitung laba. Label produk terlaris dikelompokkan berdasarkan nama snapshot. Keanggotaan multi-bisnis/outlet dan ledger cashflow tersedia pada MVP Flowbase; lihat cakupan terbaru di atas. Inventori bahan, shift, promo dan subscription belum tersedia.
 
 Panduan [printer](docs/printer-setup.md), [deployment/backup](docs/deployment.md), [batasan dan pekerjaan tersisa](docs/limitations.md). Deployment produksi belum dilakukan.

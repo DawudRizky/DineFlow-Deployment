@@ -7,6 +7,12 @@ export interface StaffIdentity {
   outletId: string;
   name: string;
   role: Role;
+  permissions?: import("./permissions").Permission[];
+  accountScope?: "ALL" | "SELECTED";
+  accountIds?: string[];
+  organizationId?: string;
+  outletName?: string;
+  organization?: import("./finance").Branding & { id: string };
 }
 // Public view models derive their editable fields from the same validated schemas.
 export type MenuDraft = z.infer<typeof menuSchema>;
@@ -26,6 +32,11 @@ export type Category = z.infer<typeof categorySchema> & { id: string };
 export type Outlet = z.infer<typeof settingsSchema> & {
   id: string;
   slug: string;
+  tagline?: string;
+  description?: string;
+  coverKey?: string | null;
+  primaryColor?: string;
+  secondaryColor?: string;
 };
 export interface OrderLine {
   id: string;
@@ -70,10 +81,13 @@ export interface Bill extends Amounts {
     method: string;
     tendered: number | null;
     change: number;
+    refunds?: { amount: number }[];
     createdAt: string;
   } | null;
 }
 export interface SalesReport extends Amounts {
+  refunds?: number;
+  netReceipts?: number;
   from: string;
   to: string;
   transactions: number;

@@ -142,9 +142,35 @@ export const staffSchema = z
     role: z.enum(roles),
   })
   .strict();
+export const receiptSettingsSchema = z
+  .object({
+    receiptName: z.string().trim().max(100).optional(),
+    receiptHeader: z.string().trim().max(200).optional(),
+    receiptAddress: z.string().trim().max(300).optional(),
+    receiptPhone: z.string().trim().max(50).optional(),
+    receiptEmail: z
+      .union([z.literal(""), z.string().email().max(200)])
+      .optional(),
+    receiptWebsite: z
+      .union([
+        z.literal(""),
+        z
+          .string()
+          .url()
+          .max(200)
+          .refine(
+            (value) => /^https?:\/\//i.test(value),
+            "Gunakan alamat http atau https",
+          ),
+      ])
+      .optional(),
+    receiptShowLogo: z.boolean().optional(),
+  })
+  .strict();
 export const settingsSchema = z
   .object({
     name: z.string().min(1).max(100),
+    ...receiptSettingsSchema.shape,
     serviceBps: z.number().int().min(0).max(settingsLimits.maxRateBps),
     taxBps: z.number().int().min(0).max(settingsLimits.maxRateBps),
     taxOnService: z.boolean(),

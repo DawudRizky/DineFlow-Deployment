@@ -1,17 +1,38 @@
+x-logs: &bounded-logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
 services:
   postgres:
     extends: { file: compose.postgres.yaml, service: postgres }
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    logging: *bounded-logs
   api:
-    build: { context: ., target: api }
+    image: flowbase-api:${RELEASE_TAG:-local}
+    build: { context: ., target: api, args: { NEXT_PUBLIC_PLATFORM_NAME: "${NEXT_PUBLIC_PLATFORM_NAME:-Flowbase}" } }
     environment:
       NODE_ENV: production
+      PLATFORM_NAME: ${NEXT_PUBLIC_PLATFORM_NAME:-Flowbase}
       DATABASE_URL: postgresql://dineflow:${POSTGRES_PASSWORD}@postgres:5432/dineflow
       APP_ORIGIN: ${APP_ORIGIN:?Set HTTPS APP_ORIGIN}
       PORT: 3001
+      TRUST_PROXY_HOPS: "1"
+      LINK_TOKEN_KEY: ${LINK_TOKEN_KEY:?Set LINK_TOKEN_KEY}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: "true"
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       UPLOAD_DIR: /data/uploads
     volumes: [images:/data/uploads]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    logging: *bounded-logs
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
@@ -26,10 +47,16 @@ services:
       retries: 5
     restart: unless-stopped
   web:
-    build: { context: ., target: web }
+    image: flowbase-web:${RELEASE_TAG:-local}
+    build: { context: ., target: web, args: { NEXT_PUBLIC_PLATFORM_NAME: "${NEXT_PUBLIC_PLATFORM_NAME:-Flowbase}" } }
     environment:
       API_INTERNAL_URL: http://api:3001
+      CUSTOMER_OUTLET_SLUG: ${CUSTOMER_OUTLET_SLUG:?Set CUSTOMER_OUTLET_SLUG to your outlet slug}
     depends_on: [api]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    logging: *bounded-logs
     healthcheck:
       test:
         [
@@ -47,6 +74,8 @@ services:
     volumes: [./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro]
     depends_on: [web, api]
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logs
 volumes:
   pgdata:
   images:

@@ -17,6 +17,8 @@ import {
   nextFulfillment,
   paymentMethodLabel,
   reasonLimits,
+  hasPermission,
+  type StaffIdentity,
 } from "@dineflow/contracts";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -34,6 +36,7 @@ export default function TableSession({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const user = useResource<StaffIdentity>("/auth/me");
   const r = useResource<Session>(`/pos/sessions/${id}`, true);
   const cat = useResource<Catalog>("/pos/catalog");
   const a = useAction(r.reload);
@@ -223,105 +226,106 @@ export default function TableSession({
                     </Link>
                   )}
                 </div>
-                {bill.status === "ISSUED" && (
-                  <>
-                    <hr />
-                    <h3>Terima pembayaran</h3>
-                    <Field label="Metode">
-                      <select
-                        value={method}
-                        onChange={(e) => {
-                          setMethod(e.target.value);
-                          setPaymentKey(null);
-                        }}
-                      >
-                        {cat.data?.outlet.paymentMethods.map((m) => (
-                          <option key={m} value={m}>
-                            {paymentMethodLabel(m)}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    {method === "CASH" ? (
-                      <Field label="Uang diterima (Rp)">
-                        <input
-                          type="number"
-                          min={bill.total}
-                          value={tendered}
+                {bill.status === "ISSUED" &&
+                  hasPermission(user.data, "pos.pay") && (
+                    <>
+                      <hr />
+                      <h3>Terima pembayaran</h3>
+                      <Field label="Metode">
+                        <select
+                          value={method}
                           onChange={(e) => {
-                            setTendered(e.target.value);
+                            setMethod(e.target.value);
                             setPaymentKey(null);
                           }}
-                        />
+                        >
+                          {cat.data?.outlet.paymentMethods.map((m) => (
+                            <option key={m} value={m}>
+                              {paymentMethodLabel(m)}
+                            </option>
+                          ))}
+                        </select>
                       </Field>
-                    ) : (
-                      <>
-                        <label className="option">
+                      {method === "CASH" ? (
+                        <Field label="Uang diterima (Rp)">
                           <input
-                            type="checkbox"
-                            checked={verified}
+                            type="number"
+                            min={bill.total}
+                            value={tendered}
                             onChange={(e) => {
-                              setVerified(e.target.checked);
-                              setPaymentKey(null);
-                            }}
-                          />{" "}
-                          Saya sudah mengecek dana di aplikasi
-                          merchant/terminal.
-                        </label>
-                        <Field label="Referensi (opsional)">
-                          <input
-                            value={reference}
-                            maxLength={paymentLimits.reference}
-                            onChange={(e) => {
-                              setReference(e.target.value);
+                              setTendered(e.target.value);
                               setPaymentKey(null);
                             }}
                           />
                         </Field>
-                      </>
-                    )}
-                    <button
-                      className="button wide"
-                      disabled={
-                        a.busy ||
-                        (method === "CASH"
-                          ? Number(tendered) < bill.total
-                          : !verified)
-                      }
-                      onClick={() => {
-                        const key = paymentKey ?? crypto.randomUUID();
-                        setPaymentKey(key);
-                        void a.run(() =>
-                          mutate(
-                            `/pos/bills/${bill.id}/payments`,
-                            {
-                              method,
-                              ...(method === "CASH"
-                                ? { tendered: Number(tendered) }
-                                : { verified, reference }),
-                            },
-                            key,
-                          ),
-                        );
-                      }}
-                    >
-                      Konfirmasi pembayaran
-                    </button>
-                    <button
-                      className="text-button"
-                      disabled={
-                        a.busy || !reasonTextSchema.safeParse(reason).success
-                      }
-                      onClick={() =>
-                        void a.run(() =>
-                          mutate(`/pos/bills/${bill.id}/void`, { reason }),
-                        )
-                      }
-                    >
-                      Batalkan tagihan & buka pemesanan
-                    </button>
-                  </>
-                )}
+                      ) : (
+                        <>
+                          <label className="option">
+                            <input
+                              type="checkbox"
+                              checked={verified}
+                              onChange={(e) => {
+                                setVerified(e.target.checked);
+                                setPaymentKey(null);
+                              }}
+                            />{" "}
+                            Saya sudah mengecek dana di aplikasi
+                            merchant/terminal.
+                          </label>
+                          <Field label="Referensi (opsional)">
+                            <input
+                              value={reference}
+                              maxLength={paymentLimits.reference}
+                              onChange={(e) => {
+                                setReference(e.target.value);
+                                setPaymentKey(null);
+                              }}
+                            />
+                          </Field>
+                        </>
+                      )}
+                      <button
+                        className="button wide"
+                        disabled={
+                          a.busy ||
+                          (method === "CASH"
+                            ? Number(tendered) < bill.total
+                            : !verified)
+                        }
+                        onClick={() => {
+                          const key = paymentKey ?? crypto.randomUUID();
+                          setPaymentKey(key);
+                          void a.run(() =>
+                            mutate(
+                              `/pos/bills/${bill.id}/payments`,
+                              {
+                                method,
+                                ...(method === "CASH"
+                                  ? { tendered: Number(tendered) }
+                                  : { verified, reference }),
+                              },
+                              key,
+                            ),
+                          );
+                        }}
+                      >
+                        Konfirmasi pembayaran
+                      </button>
+                      <button
+                        className="text-button"
+                        disabled={
+                          a.busy || !reasonTextSchema.safeParse(reason).success
+                        }
+                        onClick={() =>
+                          void a.run(() =>
+                            mutate(`/pos/bills/${bill.id}/void`, { reason }),
+                          )
+                        }
+                      >
+                        Batalkan tagihan & buka pemesanan
+                      </button>
+                    </>
+                  )}
                 {bill.payment && (
                   <p className="success">
                     Lunas melalui {paymentMethodLabel(bill.payment.method)}.

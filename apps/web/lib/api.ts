@@ -10,11 +10,17 @@ export class ApiError extends Error {
 }
 export async function api<T>(
   path: string,
-  options: { method?: string; body?: unknown; key?: string } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    key?: string;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
   const res = await fetch(apiPath(path), {
     method: options.method ?? "GET",
     credentials: "same-origin",
+    signal: options.signal,
     headers: {
       ...(options.body instanceof FormData
         ? {}

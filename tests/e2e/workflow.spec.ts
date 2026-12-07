@@ -15,7 +15,8 @@ async function loginOwner(page: Page) {
     .getByLabel("Kata sandi", { exact: true })
     .fill(process.env.DEMO_PASSWORD ?? "DineFlow-local-demo-2026!");
   await page.getByRole("button", { name: "Masuk ke workspace" }).click();
-  await expect(page).toHaveURL("/pos");
+  await expect(page).toHaveURL("/finance");
+  await page.goto("/pos");
 }
 
 async function addBreadAndSubmit(page: Page) {

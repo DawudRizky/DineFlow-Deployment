@@ -44,11 +44,13 @@ export class Commands {
     key: string | undefined,
     body: unknown,
     fn: (tx: Prisma.TransactionClient) => Promise<T>,
+    authorize?: (tx: Prisma.TransactionClient) => Promise<unknown>,
   ): Promise<T> {
     if (!key || key.length < 16 || key.length > 100)
       throw new BadRequestException("Idempotency-Key wajib, 16–100 karakter");
     const requestHash = hash(JSON.stringify(body));
     return this.db.serial(async (tx) => {
+      await authorize?.(tx);
       // Claim the key before reading: avoids a read-then-insert predicate race
       // across independent keys in small PostgreSQL tables under SERIALIZABLE.
       // The placeholder remains invisible until the complete command commits.

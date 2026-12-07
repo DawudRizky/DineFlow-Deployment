@@ -9,28 +9,17 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import "reflect-metadata";
-import { z } from "zod";
+import { runtimeConfiguration } from "./core/environment";
 import { AppModule } from "./app.module";
 import { Errors } from "./core/http";
 import { isTrustedOrigin } from "./core/origins";
 async function main() {
-  const env = z
-    .object({
-      DATABASE_URL: z.string().url(),
-      APP_ORIGIN: z.string().url(),
-      PORT: z.coerce.number().default(3001),
-    })
-    .parse(process.env);
-  if (
-    process.env.NODE_ENV === "production" &&
-    (!env.APP_ORIGIN.startsWith("https://") ||
-      /CHANGE_ME|REPLACE_WITH|local-development-only/.test(env.DATABASE_URL))
-  )
-    throw new Error("Insecure production environment");
+  const env = runtimeConfiguration(process.env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: true,
   });
   app.setGlobalPrefix(API_PREFIX.slice(1));
+  app.set("trust proxy", env.trustProxy);
   app.use(helmet());
   app.use(cookieParser());
   app.use(
@@ -40,6 +29,12 @@ async function main() {
       next: import("express").NextFunction,
     ) => {
       res.setHeader(REQUEST_ID_HEADER, randomUUID());
+      if (
+        req.path.startsWith(API_PREFIX) &&
+        !req.path.startsWith(apiPath("/public")) &&
+        !req.path.startsWith(apiPath("/health"))
+      )
+        res.setHeader("Cache-Control", "no-store");
       if (
         !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
         !isTrustedOrigin(req.headers.origin)
@@ -51,8 +46,16 @@ async function main() {
     },
   );
   app.use(
-    apiPath("/auth/login"),
+    [apiPath("/auth/login"), apiPath("/auth/register")],
     rateLimit({ windowMs: 15 * 60_000, limit: 30 }),
+  );
+  app.use(
+    apiPath("/auth/password/forgot"),
+    rateLimit({ windowMs: 15 * 60000, limit: 10 }),
+  );
+  app.use(
+    [apiPath("/auth/password/reset"), apiPath("/auth/invitations")],
+    rateLimit({ windowMs: 15 * 60000, limit: 50 }),
   );
   app.use(apiPath("/public"), rateLimit({ windowMs: 60_000, limit: 120 }));
   app.useStaticAssets(uploadDirectory(), {
@@ -68,13 +71,18 @@ async function main() {
       SwaggerModule.createDocument(
         app,
         new DocumentBuilder()
-          .setTitle("DineFlow API")
+          .setTitle(`${process.env.PLATFORM_NAME || "Flowbase"} API`)
           .setVersion("1.0")
           .addCookieAuth(authCookies.staff)
           .build(),
       ),
     );
   app.enableShutdownHooks();
-  await app.listen(env.PORT, "0.0.0.0");
+  await app.listen(env.port, "0.0.0.0");
 }
-void main();
+void main().catch(() => {
+  console.error(
+    "Application startup failed; check configuration and database availability",
+  );
+  process.exitCode = 1;
+});

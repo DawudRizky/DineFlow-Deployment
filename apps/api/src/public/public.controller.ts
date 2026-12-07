@@ -1,3 +1,4 @@
+import { PublicModuleGuard } from "../workspaces/public-module.guard";
 import { authCookies } from "../auth/identity-policy";
 import {
   id,
@@ -8,6 +9,7 @@ import {
   tableSchema,
 } from "@dineflow/contracts";
 import {
+  UseGuards,
   Body,
   Controller,
   Get,
@@ -25,6 +27,7 @@ import { parse } from "../core/http";
 import { OrdersService } from "../orders/orders.service";
 import { TablesService } from "../tables/tables.service";
 @Controller("public")
+@UseGuards(PublicModuleGuard)
 export class PublicController {
   constructor(
     private readonly catalog: CatalogService,

@@ -8,6 +8,16 @@ datasource db {
 model Organization {
  id String @id @default(uuid()) @db.Uuid
  name String
+ tagline String @default("")
+ description String @default("")
+ logoKey String?
+ coverKey String?
+ primaryColor String @default("#245c48")
+ secondaryColor String @default("#e8f0eb")
+ businessType String @default("GENERAL")
+ timezone String @default("Asia/Jakarta")
+ currency String @default("IDR")
+ modules String[] @default(["POS","QR_ORDERING","TABLES","KITCHEN"])
  outlets Outlet[]
 }
 model Outlet {
@@ -16,6 +26,13 @@ model Outlet {
  organization Organization @relation(fields:[organizationId],references:[id])
  slug String @unique
  name String
+ receiptName String @default("")
+ receiptHeader String @default("")
+ receiptAddress String @default("")
+ receiptPhone String @default("")
+ receiptEmail String @default("")
+ receiptWebsite String @default("")
+ receiptShowLogo Boolean @default(true)
  serviceBps Int @default(0)
  taxBps Int @default(0)
  taxOnService Boolean @default(true)
@@ -32,6 +49,14 @@ model Outlet {
  sessions DiningSession[]
  orders Order[]
  bills Bill[]
+ memberships Membership[]
+ accounts FinancialAccount[]
+ financeCategories FinanceCategory[]
+ journals Journal[]
+ paymentMappings PaymentAccountMapping[]
+ onboarding OnboardingState?
+ invitations Invitation[]
+ @@unique([id,organizationId])
 }
 model User {
  id String @id @default(uuid()) @db.Uuid
@@ -40,16 +65,21 @@ model User {
  email String @unique
  name String
  passwordHash String
+ credentialVersion Int @default(0)
  role String
  active Boolean @default(true)
  sessions StaffSession[]
+ memberships Membership[]
+ passwordResets PasswordReset[]
 }
 model StaffSession {
  id String @id @default(uuid()) @db.Uuid
  tokenHash String @unique
  userId String @db.Uuid
  user User @relation(fields:[userId],references:[id])
+ credentialVersion Int @default(0)
  expiresAt DateTime
+ outletId String? @db.Uuid
 }
 model Category {
  id String @id @default(uuid()) @db.Uuid
@@ -212,6 +242,7 @@ model Payment {
  cashierId String @db.Uuid
  cashierName String
  createdAt DateTime @default(now())
+ refunds PaymentRefund[]
 }
 model PrintAttempt {
  id String @id @default(uuid()) @db.Uuid
@@ -251,4 +282,172 @@ model Outbox {
  createdAt DateTime @default(now())
  deliveredAt DateTime?
  @@index([deliveredAt,createdAt])
+}
+
+model Membership {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId],references:[id],onDelete:Restrict)
+ role String
+ active Boolean @default(true)
+ customPermissions Boolean @default(false)
+ permissions String[] @default([])
+ accountScope String @default("ALL")
+ accountIds String[] @default([])
+ accessRevision Int @default(0)
+ @@unique([userId,outletId])
+ @@index([outletId,active])
+}
+model FinancialAccount {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId,organizationId],references:[id,organizationId],onDelete:Restrict)
+ name String
+ type String
+ systemKey String?
+ active Boolean @default(true)
+ entries LedgerEntry[]
+ paymentMappings PaymentAccountMapping[]
+ @@unique([outletId,systemKey])
+ @@unique([id,outletId,organizationId])
+ @@index([outletId,active])
+}
+model FinanceCategory {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId,organizationId],references:[id,organizationId],onDelete:Restrict)
+ name String
+ active Boolean @default(true)
+ journals Journal[]
+ @@unique([id,outletId,organizationId])
+ @@unique([outletId,name])
+}
+model Journal {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId,organizationId],references:[id,organizationId],onDelete:Restrict)
+ classification String
+ description String
+ reference String @default("")
+ effectiveAt DateTime
+ createdAt DateTime @default(now())
+ createdBy String @db.Uuid
+ source String @default("MANUAL")
+ sourceId String? @unique
+ reversalOfId String? @unique @db.Uuid
+ reversalOf Journal? @relation("Reversal",fields:[reversalOfId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ reversals Journal[] @relation("Reversal")
+ categoryId String? @db.Uuid
+ category FinanceCategory? @relation(fields:[categoryId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ entries LedgerEntry[]
+ refund PaymentRefund?
+ attachments JournalAttachment[]
+ @@unique([id,outletId,organizationId])
+ @@index([outletId,effectiveAt])
+}
+model LedgerEntry {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ journalId String @db.Uuid
+ journal Journal @relation(fields:[journalId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict)
+ accountId String @db.Uuid
+ account FinancialAccount @relation(fields:[accountId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ amount BigInt
+ @@index([accountId,journalId])
+}
+
+model PaymentAccountMapping {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId,organizationId],references:[id,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ method String
+ accountId String @db.Uuid
+ account FinancialAccount @relation(fields:[accountId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ @@unique([outletId,method])
+ @@index([accountId])
+}
+
+model OnboardingState {
+ outletId String @id @db.Uuid
+ outlet Outlet @relation(fields:[outletId],references:[id],onDelete:Restrict)
+ step Int @default(0)
+ revision Int @default(0)
+ draft Json @default("{}")
+ completedAt DateTime?
+}
+model Invitation {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId,organizationId],references:[id,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ email String
+ role String
+ accessPolicy Json?
+ createdBy String @db.Uuid
+ tokenHash String @unique
+ encryptedToken String?
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+ acceptedAt DateTime?
+ revokedAt DateTime?
+ @@index([outletId,email])
+ @@index([expiresAt])
+}
+model PasswordReset {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ tokenHash String @unique
+ encryptedToken String?
+ credentialVersion Int
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+ consumedAt DateTime?
+ revokedAt DateTime?
+ deliveredAt DateTime?
+ attempts Int @default(0)
+ nextAttemptAt DateTime @default(now())
+ lastErrorCode String?
+ @@index([userId,createdAt])
+ @@index([deliveredAt,nextAttemptAt])
+}
+
+model PaymentRefund {
+ id String @id @default(uuid()) @db.Uuid
+ paymentId String @db.Uuid
+ payment Payment @relation(fields:[paymentId],references:[id],onDelete:Restrict)
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ journalId String @unique @db.Uuid
+ journal Journal @relation(fields:[journalId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ amount Int
+ reason String
+ reference String @default("")
+ createdBy String @db.Uuid
+ createdAt DateTime @default(now())
+ @@unique([journalId,outletId,organizationId])
+ @@index([paymentId])
+ @@index([outletId,createdAt])
+}
+model JournalAttachment {
+ id String @id @default(uuid()) @db.Uuid
+ organizationId String @db.Uuid
+ outletId String @db.Uuid
+ journalId String @db.Uuid
+ journal Journal @relation(fields:[journalId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
+ filename String
+ digest String
+ bytes Int
+ content Bytes
+ createdBy String @db.Uuid
+ createdAt DateTime @default(now())
+ @@unique([journalId,digest])
+ @@index([outletId])
 }

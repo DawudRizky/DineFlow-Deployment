@@ -1410,11 +1410,24 @@ table a {
 .welcome footer {
   grid-column: 1/-1;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
   justify-content: space-between;
   border-top: 1px solid #ddcfb8;
   padding-top: 20px;
   color: var(--muted);
   font-size: 0.8rem;
+}
+.staff-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.staff-footer-link:hover {
+  color: var(--green);
+  text-decoration: underline;
 }
 .login {
   min-height: 100vh;
@@ -2071,3 +2084,42 @@ table a {
     width: 70mm;
   }
 }
+
+/* Flowbase workspace: scoped to preserve the existing storefront styles. */
+.flowbase-app { --ink:#172b25; --muted:#64746d; --line:#dfe7e2; --paper:#ffffff; --cream:#f4f7f5; color:var(--ink); background:#f4f7f5; }
+.flowbase-app h1,.flowbase-app h2 {font-family:var(--sans);letter-spacing:-.035em;font-weight:600;}
+.flowbase-app h1 {font-size:clamp(1.6rem,2.5vw,2.2rem);}
+.flowbase-app .panel {border-radius:10px;box-shadow:none;margin-bottom:20px;}
+.flowbase-app .panel > h2 {margin-bottom:12px;}
+.flowbase-app .sidebar {overflow-y:auto;}
+.flowbase-app .sidebar nav a {padding:9px 12px;font-size:13px;}
+.workspace-picker {padding:12px 0 20px;}
+.workspace-picker select {width:100%;min-width:0;font-size:12px;}
+.workspace-picker > a {font-size:12px;text-decoration:underline;}
+.finance-stats {grid-template-columns:repeat(3,minmax(0,1fr));}
+.finance-stats > div {border-radius:10px;}
+.cashflow-chart {margin:20px 0;max-height:360px;overflow-y:auto;}
+.cashflow-day {display:grid;grid-template-columns:55px minmax(80px,1fr) minmax(140px,auto);align-items:center;gap:12px;margin:12px 0;font-size:12px;}
+.cashflow-bars {display:grid;gap:3px;}
+.cashflow-in,.cashflow-out {height:9px;min-width:2px;border-radius:2px;}
+.cashflow-in {background:#287354;}.cashflow-out {background:#be6556;}
+.business-cover {width:100%;max-height:240px;object-fit:cover;border-radius:6px;margin:16px 0;}
+.brand-swatch {display:block;width:48px;height:20px;border:1px solid #dfe7e2;margin-top:12px;}
+.flowbase-app td .muted {display:block;max-width:240px;overflow-wrap:anywhere;}
+.flowbase-app .staff-top {gap:12px;}
+@media(max-width:800px){.finance-stats {grid-template-columns:repeat(2,minmax(0,1fr));}.cashflow-day {grid-template-columns:45px 1fr;}.cashflow-day small {grid-column:2;}.flowbase-app .staff-top {font-size:12px;}.workspace-picker {max-width:100%;}.flowbase-app .sidebar {max-height:none;}}
+
+.flowbase-welcome {background:#f4f7f5;--ink:#172b25;--muted:#64746d;--green:#245c48;--cream:#edf2ee;}
+.flowbase-welcome h1 {font-family:var(--sans);font-weight:600;}
+.platform-preview {width:min(410px,90vw);padding:30px;background:white;border:1px solid #dfe7e2;border-radius:12px;box-shadow:0 16px 50px #173b2510;}
+.platform-preview>svg {display:block;margin:24px 0;color:#245c48;}
+.platform-preview .line-item {font-size:13px;gap:18px;}
+.flowbase-welcome footer a {display:inline-flex;align-items:center;gap:6px;}
+.flowbase-app .sidebar > * {flex-shrink:0;}
+
+.payment-account-row {display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,1fr) auto;align-items:end;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);}
+@media(max-width:650px){.payment-account-row{grid-template-columns:1fr;gap:8px;}}
+
+.receipt-identity {text-align:center;overflow-wrap:anywhere;}.receipt-identity p {white-space:pre-line;}.receipt-logo {display:block;width:42px;height:42px;object-fit:contain;margin:0 auto 8px;}.receipt-settings-preview{margin:20px auto;background:#fff;color:#111;}
+
+.account-page {max-width:620px;margin:64px auto;padding:0 20px;}.account-page>.brand {margin-bottom:28px;}.account-page h1{font-family:var(--sans);font-size:1.8rem;}.account-page .panel{padding:28px;}.account-page p,.account-page form{margin:16px 0;}.onboarding-steps{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;}.onboarding-steps span{padding:8px 12px;border:1px solid var(--line);border-radius:6px;}.onboarding-steps .active{background:#e8f0eb;font-weight:600;}

@@ -1,4 +1,4 @@
-name: Verify DineFlow
+name: Verify Flowbase
 on: [push, pull_request]
 jobs:
   check:
@@ -24,6 +24,8 @@ jobs:
         with: {node-version: 24, cache: pnpm}
       - run: pnpm install --frozen-lockfile
       - run: cp .env.example .env
+      - run: node -e "require('fs').appendFileSync('.env', '\nLINK_TOKEN_KEY='+require('crypto').randomBytes(32).toString('hex')+'\n')"
+      - run: pnpm audit:runtime
       - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: PGPASSWORD=local-development-only createdb -h localhost -p 55439 -U dineflow dineflow_test

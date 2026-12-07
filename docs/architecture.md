@@ -52,4 +52,4 @@ Issued join-code responses are retained inside the protected idempotency result 
 
 ## Operational assumptions
 
-Single active outlet per staff account; organization ownership derives through outlet. Schema prepares organization scoping but does not claim full multi-outlet memberships or a SaaS platform. Rate limits are process-local for one API instance. Currency/timezone fixed to IDR/Asia-Jakarta in P0. Idempotency records retained until explicitly maintained; never purge them during a retry window.
+Sessions now select one active outlet from explicit multi-business memberships. Organization ownership derives through outlet. See [Flowbase architecture](flowbase-architecture.md) and [verified MVP scope](flowbase-progress.md) for the additive tenant and financial domains; this is not a complete subscription SaaS platform. Rate limits are process-local for one API instance. Currency/timezone fixed to IDR/Asia-Jakarta in P0. Idempotency records retained until explicitly maintained; never purge them during a retry window.

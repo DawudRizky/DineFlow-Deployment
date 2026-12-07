@@ -1,3 +1,4 @@
+import { FinanceService } from "../src/finance/finance.service";
 import { nextFulfillment, quoteSelection, type OrderStatus, type Role } from "@dineflow/contracts";
 import type { Identity } from "../src/auth/auth";
 import { BillingService } from "../src/billing/billing.service";
@@ -41,7 +42,7 @@ export async function seedDemoData(db: Database, password: string) {
   const commands = new Commands(db);
   const tables = new TablesService(db, commands);
   const orders = new OrdersService(db, commands, tables);
-  const billing = new BillingService(db, commands);
+  const billing = new BillingService(db, commands, new FinanceService(db, commands));
   const printing = new PrintingService(db);
 
   const examplePrint = async (type: string, id: string, status: "CONFIRMED" | "FAILED") => {

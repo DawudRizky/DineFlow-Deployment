@@ -1,6 +1,10 @@
 "use client";
 import { printDocumentUrl } from "../../../lib/routes";
-import { paginationLimits } from "@dineflow/contracts";
+import {
+  paginationLimits,
+  hasPermission,
+  type StaffIdentity,
+} from "@dineflow/contracts";
 
 import {
   locationLabel,
@@ -17,6 +21,7 @@ type Transaction = Bill & {
   session: { table: { label: string } | null };
 };
 export default function Transactions() {
+  const user = useResource<StaffIdentity>("/auth/me");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const r = useResource<Transaction[]>(
@@ -69,6 +74,18 @@ export default function Transactions() {
                   <td>{money(b.total)}</td>
                   <td>
                     <Badge status={b.status} />
+                    {!!b.payment?.refunds?.length && (
+                      <small>
+                        {b.payment.refunds.reduce((s, r) => s + r.amount, 0) >=
+                        b.total
+                          ? "Refund penuh"
+                          : "Refund sebagian"}
+                        :{" "}
+                        {money(
+                          b.payment.refunds.reduce((s, r) => s + r.amount, 0),
+                        )}
+                      </small>
+                    )}
                   </td>
                   <td>
                     <Link
@@ -80,6 +97,14 @@ export default function Transactions() {
                     >
                       Lihat / cetak
                     </Link>
+                    {b.payment && hasPermission(user.data, "pos.refund") && (
+                      <Link
+                        className="button secondary"
+                        href={`/finance/refunds/${b.payment.id}`}
+                      >
+                        Refund pembayaran
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}

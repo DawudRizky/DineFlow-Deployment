@@ -9,6 +9,7 @@ import {
   paymentMethodLabel,
 } from "@dineflow/contracts";
 import { use, useState } from "react";
+import { ReceiptIdentityHeader } from "../../../../components/receipt-identity";
 import { AmountSummary } from "../../../../components/amount-summary";
 import { ErrorMessage, Loading } from "../../../../components/ui";
 import { api, mutate } from "../../../../lib/api";
@@ -87,7 +88,11 @@ export default function Print({
         className="thermal"
         style={{ width: `${Number(d.outlet.paperWidth) - 6}mm` }}
       >
-        <h2>{d.outlet.name}</h2>
+        {kot ? (
+          <h2>{d.outlet.name}</h2>
+        ) : (
+          <ReceiptIdentityHeader identity={d.outlet} />
+        )}
         <h3>
           {kot
             ? "TIKET DAPUR"

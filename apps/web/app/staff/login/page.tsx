@@ -1,5 +1,6 @@
 "use client";
-import { UtensilsCrossed } from "lucide-react";
+import { platformName } from "@dineflow/contracts";
+import { ChartNoAxesCombined } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorMessage, Field } from "../../../components/ui";
@@ -12,16 +13,16 @@ export default function Login() {
     <main className="login">
       <section className="login-story">
         <Link className="brand" href="/">
-          <UtensilsCrossed /> DineFlow
+          <ChartNoAxesCombined /> {platformName}
         </Link>
         <div>
           <span className="eyebrow">SELAMAT DATANG KEMBALI</span>
           <h1>
-            Setiap pesanan,
+            Setiap bisnis,
             <br />
-            awal cerita
+            punya alur
             <br />
-            <em>yang hangat.</em>
+            <em>yang jelas.</em>
           </h1>
           <p>
             Semua yang dibutuhkan timmu.
@@ -29,11 +30,11 @@ export default function Login() {
             Dalam satu alur yang sederhana.
           </p>
         </div>
-        <small>Scan. Order. Serve.</small>
+        <small>Satu platform. Kendali keuangan usahamu.</small>
       </section>
       <section className="login-form">
         <span className="eyebrow">AREA STAF</span>
-        <h2>Siap melayani?</h2>
+        <h2>Selamat datang kembali</h2>
         <p>Masuk untuk mulai mengelola outlet.</p>
         <form
           onSubmit={(e) => {
@@ -44,7 +45,22 @@ export default function Login() {
                 email: f.get("email"),
                 password: f.get("password"),
               });
-              router.push(user.role === "KITCHEN" ? "/kitchen" : "/pos");
+              if (user.role === "OWNER") {
+                const state = await import("../../../lib/api").then(({ api }) =>
+                  api<{ step: number }>("/onboarding"),
+                );
+                if (state.step < 4) {
+                  router.push("/onboarding");
+                  return;
+                }
+              }
+              router.push(
+                user.role === "KITCHEN"
+                  ? "/kitchen"
+                  : user.role === "CASHIER"
+                    ? "/pos"
+                    : "/finance",
+              );
             });
           }}
         >
@@ -70,7 +86,13 @@ export default function Login() {
             {action.busy ? "Memproses…" : "Masuk ke workspace"}
           </button>
         </form>
-        <small>Akun staf dibuat oleh pemilik outlet.</small>
+        <p>
+          <Link href="/staff/forgot-password">Lupa kata sandi?</Link>
+        </p>
+        <small>
+          Akun staf dibuat oleh pemilik outlet.{" "}
+          <Link href="/staff/register">Daftarkan bisnis baru</Link>
+        </small>
       </section>
     </main>
   );

@@ -1,3 +1,4 @@
+import { hasPermission } from "@dineflow/contracts";
 import { outletRoom, guestRoom } from "./rooms";
 import { authCookies } from "../auth/identity-policy";
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
@@ -31,6 +32,8 @@ export class Realtime implements OnGatewayConnection {
       );
       const identity = await this.auth.identity(cookies[authCookies.staff]);
       if (identity) {
+        socket.data.staffToken = cookies[authCookies.staff];
+        socket.data.outletId = identity.outletId;
         await socket.join(outletRoom(identity.outletId));
         return;
       }
@@ -49,6 +52,7 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly db: Database,
     private readonly live: Realtime,
+    private readonly auth: AuthService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.flush(), 500);
@@ -71,7 +75,20 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
           type: row.type,
           entityId: row.entityId,
         };
-        this.live.server.to(outletRoom(row.outletId)).emit("change", payload);
+        const sockets = await this.live.server
+          .in(outletRoom(row.outletId))
+          .fetchSockets();
+        for (const socket of sockets) {
+          const identity = await this.auth.identity(socket.data.staffToken);
+          if (!identity || identity.outletId !== row.outletId)
+            socket.disconnect();
+          else if (
+            !row.type.startsWith("finance.") ||
+            (hasPermission(identity, "finance.read") &&
+              identity.accountScope === "ALL")
+          )
+            socket.emit("change", payload);
+        }
         if (row.guestId)
           this.live.server.to(guestRoom(row.guestId)).emit("change", payload);
         await this.db.outbox.update({

@@ -13,12 +13,13 @@ export async function ensureOwnerRemains(
     (next.active ?? current.active)
   )
     return;
-  const otherOwners = await tx.user.count({
+  const otherOwners = await tx.membership.count({
     where: {
       outletId: current.outletId,
       role: "OWNER",
       active: true,
-      id: { not: current.id },
+      userId: { not: current.id },
+      user: { active: true },
     },
   });
   ensure(otherOwners > 0, "Owner terakhir harus tetap aktif");

@@ -1,43 +1,74 @@
-import { Coffee, QrCode, UtensilsCrossed } from "lucide-react";
+import {
+  ArrowUpRight,
+  Building2,
+  ChartNoAxesCombined,
+  ShoppingBag,
+} from "lucide-react";
+import { platformName } from "@dineflow/contracts";
 import Link from "next/link";
-export default function Home() {
+import { connection } from "next/server";
+export default async function Home() {
+  await connection();
+  const outletSlug = process.env.CUSTOMER_OUTLET_SLUG?.trim() || "rumah-rasa";
   return (
-    <main className="welcome">
+    <main className="welcome flowbase-welcome">
       <div className="brand">
-        <UtensilsCrossed /> DineFlow<span className="brand-dot">●</span>
+        <ChartNoAxesCombined /> {platformName}
+        <span className="brand-dot">.</span>
       </div>
       <div className="welcome-content">
-        <span className="eyebrow">SCAN. ORDER. SERVE.</span>
+        <span className="eyebrow">SATU PLATFORM. BERBAGAI BISNIS.</span>
         <h1>
-          Rasa yang baik.
+          Arus kas jelas.
           <br />
-          <em>Alur yang nyaman.</em>
+          <em>Usaha lebih terarah.</em>
         </h1>
         <p>
-          Pesan dari meja, nikmati momennya.
+          Pantau uang masuk, kendalikan pengeluaran,
           <br />
-          Untuk mulai memesan, pindai QR di meja kamu.
+          dan kelola setiap toko dalam workspace tersendiri.
         </p>
         <div className="welcome-links">
-          <Link className="button" href="/staff/login">
-            <Coffee size={18} /> Masuk sebagai staf
+          <Link className="button" href="/staff/register">
+            Mulai kelola bisnis <ArrowUpRight size={18} />
           </Link>
-          <span>
-            <QrCode size={18} /> QR tersedia di setiap meja
-          </span>
+          <Link className="button secondary" href="/staff/login">
+            Masuk ke workspace
+          </Link>
         </div>
       </div>
       <div className="welcome-art">
-        <span className="art-circle" />
-        <span className="pastry-large">🥐</span>
-        <p>
-          Dibuat dengan hati.
-          <br />
-          Disajikan dengan hangat.
-        </p>
+        <div className="platform-preview">
+          <span className="eyebrow">KENDALI KEUANGAN USAHA</span>
+          <ChartNoAxesCombined size={76} strokeWidth={1} />
+          <div className="line-item">
+            <span>Keuangan</span>
+            <strong>Cashflow & akun</strong>
+          </div>
+          <div className="line-item">
+            <span>Identitas</span>
+            <strong>Sesuai brand Anda</strong>
+          </div>
+          <div className="line-item">
+            <span>Akses</span>
+            <strong>Terpisah per toko</strong>
+          </div>
+          <div className="line-item">
+            <span>Operasional</span>
+            <strong>Modul sesuai kebutuhan</strong>
+          </div>
+        </div>
       </div>
       <footer>
-        DineFlow <span>Satu meja, banyak cerita.</span>
+        <span>{platformName} / Visibilitas keuangan untuk setiap bisnis.</span>
+        <div className="inline-form">
+          <Link href={`/m/${encodeURIComponent(outletSlug)}`}>
+            <ShoppingBag size={16} /> Menu toko
+          </Link>
+          <Link className="staff-footer-link" href="/staff/login">
+            <Building2 size={16} /> Workspace bisnis
+          </Link>
+        </div>
       </footer>
     </main>
   );
