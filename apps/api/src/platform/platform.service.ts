@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, ForbiddenException } from "@nestjs/common";
+import { Injectable, UnauthorizedException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import type { Prisma } from "@prisma/client";
 import { z, provisionAccountSchema, platformLoginSchema, platformPageSchema, accountStatusSchema, accountActivationSchema, accountRequestSchema } from "@dineflow/contracts";
@@ -6,7 +6,7 @@ import { Database } from "../core/database";
 import { Commands, ensure, hash, token, audit } from "../core/commands";
 import { hashPassword, verifyPassword } from "../auth/passwords";
 import { cookieOptions } from "../auth/auth";
-import { appLink, openToken } from "../auth/link-tokens";
+import { appLink, openToken, sealToken } from "../auth/link-tokens";
 import { requireOutletOwner } from "../workspaces/owner-access";
 import type { Identity } from "../auth/auth";
 import { verifyTotp } from "./totp";
@@ -90,7 +90,8 @@ export class PlatformService {
     async detail(req: Request, id: string) {
         await this.actor(req);
         const user = await this.db.user.findUniqueOrThrow({ where: { id }, select: { id: true, email: true, name: true, active: true, activationPending: true, createdAt: true, lastLoginAt: true, memberships: { select: { role: true, active: true, outlet: { select: { id: true, name: true, organization: { select: { name: true } } } } } }, sessions: { where: { expiresAt: { gt: new Date() } }, select: { id: true, expiresAt: true, outletId: true }, take: 50 }, } });
-        return user;
+        const delivery = await this.db.accountActivation.findFirst({ where: { userId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true, emailRequestedAt: true, expiresAt: true, consumedAt: true, revokedAt: true, deliveredAt: true, attempts: true, nextAttemptAt: true, lastErrorCode: true } });
+        return { ...user, activationDelivery: delivery };
     }
     async outlets(req: Request, query: z.infer<typeof platformPageSchema>) {
         await this.actor(req);
@@ -121,18 +122,44 @@ export class PlatformService {
         // keeps explicit role assignment correct on installations with that trigger.
         await tx.membership.upsert({ where: { userId_outletId: { userId: user.id, outletId } }, create: { userId: user.id, outletId, role: input.role }, update: { role: input.role, active: true } });
         await this.log(tx, actorId, "account.create", user.id);
+        if (this.recovery.status().available) {
+            await this.issueActivation(tx, user.id, user.credentialVersion, true);
+            await this.log(tx, actorId, "account.activation_email_queued", user.id);
+        }
         return user.id;
     }
-    async activationLink(req: Request, id: string) {
-        const actor = await this.actor(req, true), raw = token();
-        const url = appLink("/staff/activate", raw);
+    private async issueActivation(tx: Prisma.TransactionClient, id: string, credentialVersion: number, email: boolean) {
+        const raw = token(), url = appLink("/staff/activate", raw);
+        await tx.accountActivation.updateMany({ where: { userId: id, consumedAt: null, revokedAt: null }, data: { revokedAt: new Date(), encryptedToken: null } });
+        await tx.accountActivation.create({ data: { userId: id, tokenHash: hash(raw), credentialVersion, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), ...(email ? { encryptedToken: sealToken(raw), emailRequestedAt: new Date() } : {}) } });
+        return url;
+    }
+    async activationEmail(req: Request, id: string) {
+        const actor = await this.actor(req, true);
+        if (!this.recovery.status().available)
+            throw new ServiceUnavailableException("SMTP belum tersedia. Gunakan tautan aktivasi manual.");
         await this.db.serial(async (tx) => {
             await this.authorize(tx, actor);
             const user = await tx.user.findUniqueOrThrow({ where: { id } });
+            ensure(user.activationPending, "Akun sudah diaktivasi");
+            const recent = await tx.accountActivation.findFirst({ where: { userId: id, emailRequestedAt: { gt: new Date(Date.now() - 60000) }, consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } });
+            if (recent)
+                return;
+            await this.issueActivation(tx, id, user.credentialVersion, true);
+            await this.log(tx, actor.id, "account.activation_email_queued", id);
+        });
+        return { queued: true };
+    }
+    async mailStatus(req: Request) { await this.actor(req); return this.recovery.status(); }
+    async activationLink(req: Request, id: string) {
+        const actor = await this.actor(req, true);
+        const url = await this.db.serial(async (tx) => {
+            await this.authorize(tx, actor);
+            const user = await tx.user.findUniqueOrThrow({ where: { id } });
             ensure(user.activationPending, "Akun sudah diaktivasi; gunakan pemulihan password");
-            await tx.accountActivation.deleteMany({ where: { userId: id, consumedAt: null } });
-            await tx.accountActivation.create({ data: { userId: id, tokenHash: hash(raw), credentialVersion: user.credentialVersion, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
+            const link = await this.issueActivation(tx, id, user.credentialVersion, false);
             await this.log(tx, actor.id, "account.activation_link", id);
+            return link;
         });
         return { url, expiresInHours: 24 };
     }
@@ -140,12 +167,12 @@ export class PlatformService {
         const passwordHash = await hashPassword(input.password);
         await this.db.serial(async (tx) => {
             const activation = await tx.accountActivation.findUnique({ where: { tokenHash: hash(input.token) } });
-            if (!activation || activation.consumedAt || activation.expiresAt <= new Date())
+            if (!activation || activation.consumedAt || activation.revokedAt || activation.expiresAt <= new Date())
                 throw new ForbiddenException("Tautan aktivasi tidak berlaku");
             const user = await tx.user.findUnique({ where: { id: activation.userId } });
             ensure(user?.activationPending && user.credentialVersion === activation.credentialVersion, "Aktivasi sudah tidak berlaku");
             await tx.user.update({ where: { id: user.id }, data: { passwordHash, active: true, activationPending: false, credentialVersion: { increment: 1 } } });
-            await tx.accountActivation.update({ where: { id: activation.id }, data: { consumedAt: new Date() } });
+            await tx.accountActivation.update({ where: { id: activation.id }, data: { consumedAt: new Date(), encryptedToken: null } });
             await tx.staffSession.deleteMany({ where: { userId: user.id } });
             await this.log(tx, user.id, "account.activate", user.id);
         });
@@ -174,7 +201,7 @@ export class PlatformService {
         const user = await this.db.user.findUniqueOrThrow({ where: { id } });
         ensure(user.active && !user.activationPending, "Akun harus aktif untuk pemulihan password");
         await this.recovery.request(user.email);
-        await this.db.serial(async tx => { await this.authorize(tx, actor); await this.log(tx, actor.id, "account.password_recovery_request", id); });
+        await this.db.serial(async (tx) => { await this.authorize(tx, actor); await this.log(tx, actor.id, "account.password_recovery_request", id); });
         return { queued: true };
     }
     async revoke(req: Request, id: string) {

@@ -132,7 +132,17 @@ model AccountActivation {
  credentialVersion Int
  expiresAt DateTime
  consumedAt DateTime?
+ createdAt DateTime @default(now())
+ revokedAt DateTime?
+ encryptedToken String?
+ emailRequestedAt DateTime?
+ deliveredAt DateTime?
+ attempts Int @default(0)
+ nextAttemptAt DateTime @default(now())
+ lastErrorCode String?
+ deliveryLeaseUntil DateTime?
  @@index([userId])
+ @@index([deliveredAt,nextAttemptAt])
 }
 model AccountRequest {
  id String @id @default(uuid()) @db.Uuid
@@ -497,6 +507,7 @@ model PasswordReset {
  attempts Int @default(0)
  nextAttemptAt DateTime @default(now())
  lastErrorCode String?
+ deliveryLeaseUntil DateTime?
  @@index([userId,createdAt])
  @@index([deliveredAt,nextAttemptAt])
 }

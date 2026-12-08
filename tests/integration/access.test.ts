@@ -660,7 +660,7 @@ test("SMTP failures stay in the bounded retry queue and never masquerade as deli
     await until(
       async () =>
         !!(await db.passwordReset.findFirst({
-          where: { userId: user.data.id, attempts: 1 },
+          where: { userId: user.data.id, attempts: 1, lastErrorCode: "DELIVERY_FAILED", deliveryLeaseUntil: null },
         })),
     );
     for (const expected of [2, 3]) {
@@ -671,7 +671,7 @@ test("SMTP failures stay in the bounded retry queue and never masquerade as deli
       await until(
         async () =>
           !!(await db.passwordReset.findFirst({
-            where: { userId: user.data.id, attempts: expected },
+            where: { userId: user.data.id, attempts: expected, lastErrorCode: "DELIVERY_FAILED", deliveryLeaseUntil: null },
           })),
       );
     }

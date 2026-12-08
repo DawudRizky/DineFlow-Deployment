@@ -68,8 +68,12 @@ publish the enrollment QR; it contains the authenticator secret.
 - Activation: generate/reissue a single-use, 24-hour link. Only token hashes are
   stored. Reissuing revokes the old unconsumed link. Activation never creates a new
   user; it consumes the link, sets a password and increments credential version.
-- SMTP is not configured locally. Activation links must be shared manually and
-  securely; the UI explicitly says they have not been emailed. Password recovery
+- SMTP is not configured locally. Activation links can be shared manually and
+  securely. When valid SMTP configuration is available, creating an account or
+  approving an account request automatically queues an activation email in the
+  same transaction. Account detail also provides resend with a one-minute cooldown
+  and a manual delivery-status refresh. Manual link reissue revokes older links,
+  including links already sent by email. Password recovery
   reuses the existing mail queue; missing SMTP fails clearly rather than claiming
   successful delivery. Superadmin can request recovery from account detail.
 - Suspend/reactivate: requires a reason, retains history and revokes sessions and
@@ -143,7 +147,47 @@ Regression checks and final results are recorded below after completion.
   current Windows user and SYSTEM. No production deployment was performed.
 
 The initial six implementation stages are complete locally. Scheduled email
-delivery for activation links, quotas/subscriptions, security notifications and
+delivery for activation links is implemented; quotas/subscriptions, security notifications and
 additional platform-operator management remain optional follow-up features, not
 part of the current working dashboard. Production TLS/offsite backups and external
 SMTP still require deployment configuration.
+
+## Activation email follow-up
+
+Migration `20261208180000_activation_email` extends the existing activation record
+with encrypted queued tokens and bounded delivery metadata; password resets gain
+the same database delivery lease. Reuse the existing `SMTP_*`, `APP_ORIGIN` and
+`LINK_TOKEN_KEY` configuration. No new runtime dependency or separate mail service
+is required. Rebuild/redeploy after applying the additive migration.
+
+The existing mail worker handles both password resets and activations with one
+timer. It selects bounded batches and processes at most three messages per cycle,
+oldest first, with transport timeouts. Each job must be claimed atomically through
+a 90-second database lease before SMTP delivery; concurrent worker instances cannot
+normally deliver the same job. Three attempts maximum, with a one-minute retry
+delay. A worker crash can result in an SMTP-accepted email being retried after lease
+expiry if its database acknowledgement was lost: SMTP is not an exactly-once
+delivery protocol. The same token may be emailed twice after that failure, but
+activation still consumes one existing account/token atomically and never creates
+duplicate accounts. Abandoned final attempts are cleaned up and marked failed.
+
+Plaintext tokens are not stored or logged. Encrypted tokens are cleared on SMTP
+acceptance, activation, revocation, expiration or terminal failure. User state and
+credential version are rechecked before delivery. Legacy manual links remain usable
+until they expire or are superseded. Creating a manual link cancels any previously
+queued activation. Requesting email while SMTP is unavailable returns 503 without
+revoking a valid manual link. Queueing or SMTP failure does not reactivate users.
+
+The dashboard distinguishes pending queue, retry, terminal failure, expiry,
+revocation, activation, manual-only links and SMTP acceptance. SMTP acceptance
+means the configured server accepted the message; it does not confirm inbox delivery.
+No background dashboard polling is introduced. The SMTP status indicates valid
+configuration, not a connectivity or inbox-delivery guarantee.
+
+Verified for this follow-up: 36 unit tests, all 44 integration tests, four affected
+browser tests (platform and access), lint, repository/API/web type checks, Prisma
+validation and the production web build passed. The SMTP receiver runs on loopback
+and verified actual mail contents, automatic queueing after approval, single-use
+activation, concurrent claims, terminal retry failure, manual cancellation and
+unchanged password recovery delivery. This is not a real external inbox delivery
+test. Local production SMTP remains unconfigured; no external emails were sent.

@@ -49,6 +49,7 @@ test("platform-only provisioning enforces MFA, activation, tenant isolation and 
     assert.equal((await call("/auth/login", { email, password })).status, 401);
     const first = await call(`/platform/accounts/${created.data.id}/activation`, {}, admin.cookie);
     assert.equal(first.status, 201);
+    assert.equal((await call(`/platform/accounts/${created.data.id}/activation/email`, {}, admin.cookie)).status, 503);
     const second = await call(`/platform/accounts/${created.data.id}/activation`, {}, admin.cookie);
     const raw = new URL(second.data.url).hash.slice(7);
     assert.equal((await call("/auth/activate", { token: new URL(first.data.url).hash.slice(7), password })).status, 403);

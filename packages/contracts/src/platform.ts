@@ -15,6 +15,17 @@ export interface PlatformIdentity {
     name: string;
     email: string;
 }
+export interface ActivationDelivery {
+    createdAt: string;
+    emailRequestedAt: string | null;
+    expiresAt: string;
+    consumedAt: string | null;
+    revokedAt: string | null;
+    deliveredAt: string | null;
+    attempts: number;
+    nextAttemptAt: string;
+    lastErrorCode: string | null;
+}
 export interface PlatformAccount {
     id: string;
     email: string;

@@ -36,6 +36,7 @@ test("superadmin provisions an account through the UI and activation never grant
         await page.getByLabel("Slug outlet", { exact: true }).fill(`platform-browser-${tag}`);
         await page.getByRole("button", { name: "Buat akun menunggu aktivasi" }).click();
         await expect(page.getByRole("heading", { name: "Detail akun", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", {name:"Kirim ulang email aktivasi",exact:true})).toBeDisabled();
         await page.getByRole("button", { name: "Buat / kirim ulang tautan aktivasi" }).click();
         const link = page.getByLabel("Tautan aktivasi", { exact: true });
         await expect(link).toHaveValue(/#token=/);

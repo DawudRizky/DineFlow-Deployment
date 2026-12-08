@@ -4,6 +4,10 @@ Login accounts are provisioned only by superadmin. Platform dashboard/login:
 `/superadmin` and `/superadmin/login`. Owners request accounts at `/admin/staff`
 and manage membership for existing users. See [superadmin setup, MFA and recovery](docs/superadmin-implementation.md).
 
+Activation emails automatically enter the shared SMTP queue when configured;
+superadmin can resend and inspect delivery status. Manual activation links remain
+available without SMTP. See the activation-email section of the same guide.
+
 Current Flowbase deployment/recovery instructions: [production readiness and executed local checks](docs/flowbase-production-readiness.md). All six local implementation/preparation stages are complete; actual public deployment and external SMTP/off-site backup setup are still pending.
 
 The application now starts with business cashflow. See [architecture and migration plan](docs/flowbase-architecture.md) and [implementation status](docs/flowbase-progress.md) for verified scope and limitations.

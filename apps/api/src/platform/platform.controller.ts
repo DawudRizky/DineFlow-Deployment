@@ -7,17 +7,32 @@ import { PlatformService } from "./platform.service";
 @Controller("platform")
 export class PlatformController {
     constructor(private readonly service: PlatformService) { }
-    @Post("accounts/:id/recovery") recovery(@Req() req: Request, @Param("id") value: string) { return this.service.passwordRecovery(req, parse(id, value)); }
+    @Get("mail/status")
+    mailStatus(
+    @Req()
+    req: Request) { return this.service.mailStatus(req); }
+    @Post("accounts/:id/activation/email")
+    activationEmail(
+    @Req()
+    req: Request,
+    @Param("id")
+    value: string) { return this.service.activationEmail(req, parse(id, value)); }
+    @Post("accounts/:id/recovery")
+    recovery(
+    @Req()
+    req: Request,
+    @Param("id")
+    value: string) { return this.service.passwordRecovery(req, parse(id, value)); }
     @Post("login")
     login(
     @Body()
-    body: unknown, 
+    body: unknown,
     @Res({ passthrough: true })
     res: Response) { return this.service.login(parse(platformLoginSchema, body), res); }
     @Post("logout")
     logout(
     @Req()
-    req: Request, 
+    req: Request,
     @Res({ passthrough: true })
     res: Response) { return this.service.logout(req, res); }
     @Get("me")
@@ -31,67 +46,67 @@ export class PlatformController {
     @Get("accounts")
     accounts(
     @Req()
-    req: Request, 
+    req: Request,
     @Query()
     query: unknown) { return this.service.accounts(req, parse(platformPageSchema, query)); }
     @Get("accounts/:id")
     detail(
     @Req()
-    req: Request, 
+    req: Request,
     @Param("id")
     value: string) { return this.service.detail(req, parse(id, value)); }
     @Post("accounts")
     provision(
     @Req()
-    req: Request, 
+    req: Request,
     @Body()
-    body: unknown, 
+    body: unknown,
     @Headers("idempotency-key")
     key?: string) { return this.service.provision(req, parse(provisionAccountSchema, body), key); }
     @Post("accounts/:id/activation")
     activation(
     @Req()
-    req: Request, 
+    req: Request,
     @Param("id")
     value: string) { return this.service.activationLink(req, parse(id, value)); }
     @Patch("accounts/:id/status")
     status(
     @Req()
-    req: Request, 
+    req: Request,
     @Param("id")
-    value: string, 
+    value: string,
     @Body()
     body: unknown) { return this.service.status(req, parse(id, value), parse(accountStatusSchema, body)); }
     @Post("accounts/:id/revoke")
     revoke(
     @Req()
-    req: Request, 
+    req: Request,
     @Param("id")
     value: string) { return this.service.revoke(req, parse(id, value)); }
     @Get("outlets")
     outlets(
     @Req()
-    req: Request, 
+    req: Request,
     @Query()
     query: unknown) { return this.service.outlets(req, parse(platformPageSchema, query)); }
     @Get("requests")
     requests(
     @Req()
-    req: Request, 
+    req: Request,
     @Query()
     query: unknown) { return this.service.requests(req, parse(platformPageSchema, query).page); }
     @Post("requests/:id/review")
     review(
     @Req()
-    req: Request, 
+    req: Request,
     @Param("id")
-    value: string, 
+    value: string,
     @Body()
     body: unknown) { const d = parse(z.object({ approved: z.boolean(), reason: z.string().trim().min(5).max(500) }).strict(), body); return this.service.review(req, parse(id, value), d.approved, d.reason); }
     @Get("audit")
     logs(
     @Req()
-    req: Request, 
+    req: Request,
     @Query()
     query: unknown) { return this.service.logs(req, parse(platformPageSchema, query).page); }
 }
@@ -115,7 +130,7 @@ export class AccountRequestController {
     @Post()
     create(
     @Staff()
-    user: Identity, 
+    user: Identity,
     @Body()
     body: unknown) { return this.service.requestAccount(user, parse(accountRequestSchema, body)); }
 }
