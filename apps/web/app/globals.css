@@ -2156,6 +2156,10 @@ table a {
   .homepage-template .menu-hero h1 { font-size: clamp(2rem, 9vw, 3rem); overflow-wrap: anywhere; }
 }
 
+.site-credit {padding:16px 24px;text-align:center;font-size:12px;color:var(--muted);}
+.site-credit a {color:inherit;text-decoration:underline;text-underline-offset:3px;}
+.site-credit a:hover {color:var(--ink);}
+@media print {.site-credit {display:none!important;}}
 .qr-sheet {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;}
 .qr-card {text-align:center;border:1px solid var(--line);padding:20px;break-inside:avoid;}
 .qr-card img {display:block;width:100%;max-width:280px;margin:12px auto;}

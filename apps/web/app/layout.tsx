@@ -8,7 +8,15 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        {children}
+        <footer className="site-credit">
+          Made by{" "}
+          <a href="https://zeroframe.dev/" target="_blank" rel="noopener noreferrer">
+            Zeroframe
+          </a>
+        </footer>
+      </body>
     </html>
   );
 }
