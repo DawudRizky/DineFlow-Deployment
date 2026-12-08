@@ -26,7 +26,7 @@ export default function TablesAdmin() {
     const QRCode = (await import("qrcode")).default;
     const codes = [];
     for (const t of tables ?? [undefined]) {
-    const url = `${location.origin}/m/${outlet.slug}${t ? `/t/${t.token}` : ""}`;
+    const url = `${location.origin}/m/${outlet.slug}${t ? `/t/${t.token}` : ""}#catalog`;
     codes.push({
       url,
       label: t?.label ?? "toko",

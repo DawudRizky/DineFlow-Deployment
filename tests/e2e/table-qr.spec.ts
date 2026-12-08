@@ -18,13 +18,19 @@ test("generates and downloads scoped table QR codes without extra API reads", as
   await expect(result.locator(".qr-card")).toHaveCount(tables.length);
   for (const table of tables) {
     const card = result.locator(".qr-card").filter({ has: page.getByRole("heading", { name: `Meja ${table.label}`, exact: false }) });
-    await expect(card.getByRole("link", { name: "Buka menu meja" })).toHaveAttribute("href", `http://localhost:3000/m/${catalog.outlet.slug}/t/${table.token}`);
+    await expect(card.getByRole("link", { name: "Buka menu meja" })).toHaveAttribute("href", `http://localhost:3000/m/${catalog.outlet.slug}/t/${table.token}#catalog`);
     await expect(card.locator("img")).toHaveAttribute("src", /^data:image\/png;base64,/);
   }
   const download = page.waitForEvent("download");
   await result.getByRole("link", { name: /Unduh QR meja/ }).first().click();
   expect((await download).suggestedFilename()).toContain(catalog.outlet.slug);
   expect(requests).toBe(0);
+  const menuUrl = await result.getByRole("link", { name: "Buka menu meja" }).first().getAttribute("href");
+  const customer = await page.context().newPage();
+  await customer.goto(menuUrl!);
+  await expect(customer.locator("#catalog")).toBeInViewport();
+  await expect.poll(() => customer.locator("#catalog").evaluate(el => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(10);
+  await customer.close();
   await page.emulateMedia({ media: "print" });
   await expect(result.getByRole("button", { name: "Cetak semua QR" })).toBeHidden();
   await expect(result.locator(".qr-card").first()).toBeVisible();

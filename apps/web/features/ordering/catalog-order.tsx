@@ -1,12 +1,13 @@
 "use client";
 import { money, type MenuItem } from "@dineflow/contracts";
 import { Search, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProductCard } from "./product-card";
 import { CartTray } from "./cart-tray";
 import { useOrderCart, type OrderCartOptions } from "./use-order-cart";
 import { VariantDialog } from "./variant-dialog";
-export function CatalogOrder(props: OrderCartOptions) {
+export function CatalogOrder(props: OrderCartOptions & { onReady?: () => void }) {
+  useEffect(() => { props.onReady?.(); }, [props.onReady]);
   const { catalog, staff = false } = props;
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");

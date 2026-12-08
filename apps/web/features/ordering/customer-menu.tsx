@@ -6,7 +6,7 @@ import {
 } from "@dineflow/contracts";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ErrorMessage, Field, Loading } from "../../components/ui";
 import dynamic from "next/dynamic";
 const CatalogOrder = dynamic(() => import("./catalog-order").then(m => m.CatalogOrder), { loading: Loading });
@@ -34,6 +34,14 @@ export function CustomerMenu({
   const resource = useResource<Catalog>(customerMenuPath(target), true);
   const action = useAction(resource.reload);
   const [orderToken, setOrderToken] = useState("");
+  const positioned = useRef(false);
+  const positionMenu = useCallback(() => {
+    if (positioned.current || (!token && location.hash !== "#catalog")) return;
+    const catalog = document.getElementById("catalog");
+    if (!catalog) return;
+    catalog.scrollIntoView({ block: "start", behavior: "instant" });
+    positioned.current = true;
+  }, [token]);
   if (resource.loading) return <Loading />;
   if (!resource.data)
     return (
@@ -148,6 +156,7 @@ export function CustomerMenu({
       )}
       <ErrorMessage message={resource.error} />
       <CatalogOrder
+        onReady={positionMenu}
         catalog={c}
         key={scope}
         scope={scope}
