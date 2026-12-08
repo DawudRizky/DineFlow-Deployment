@@ -180,6 +180,7 @@ export interface Workspace {
   role: string;
   outlet: {
     id: string;
+    slug: string;
     name: string;
     organizationId: string;
     organization: Branding & { id: string; timezone: string; currency: string };

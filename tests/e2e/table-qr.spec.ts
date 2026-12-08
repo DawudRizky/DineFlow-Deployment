@@ -6,9 +6,12 @@ test("generates and downloads scoped table QR codes without extra API reads", as
   await page.getByLabel("Kata sandi", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "DineFlow-local-demo-2026!");
   await page.getByRole("button", { name: "Masuk ke workspace" }).click();
   await expect(page).toHaveURL("/finance");
+  const initialRequests: string[] = [];
+  page.on("request", request => { initialRequests.push(new URL(request.url()).pathname); });
   await page.goto("/admin/tables");
   const generate = page.getByRole("button", { name: "Generate QR semua meja" });
   await expect(generate).toBeEnabled();
+  expect(initialRequests.filter(path => path === "/api/v1/pos/catalog")).toHaveLength(0);
   const tables = await (await page.request.get("/api/v1/pos/tables")).json();
   const catalog = await (await page.request.get("/api/v1/pos/catalog")).json();
   let requests = 0;

@@ -1,17 +1,19 @@
 "use client";
-import { tableLimits, Catalog, Table } from "@dineflow/contracts";
+import { tableLimits, type StaffIdentity, type Workspace, type Table } from "@dineflow/contracts";
 import { useState } from "react";
 import { ErrorMessage, Field, Loading } from "../../../components/ui";
 import { api, mutate } from "../../../lib/api";
 import { useAction, useResource } from "../../../lib/hooks";
 export default function TablesAdmin() {
   const r = useResource<Table[]>("/pos/tables");
-  const cat = useResource<Catalog>("/pos/catalog");
+  const identity = useResource<StaffIdentity>("/auth/me");
+  const workspaces = useResource<Workspace[]>(identity.data ? "/workspaces" : null);
+  const outlet = workspaces.data?.find(w => w.outletId === identity.data?.outletId)?.outlet;
   const a = useAction(r.reload);
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState("");
   const qrAction = useAction();
-  const scope = JSON.stringify([cat.data?.outlet.id, r.data?.map(t => [t.id, t.label, t.token])]);
+  const scope = JSON.stringify([outlet?.id, r.data?.map(t => [t.id, t.label, t.token])]);
   const [batch, setBatch] = useState<{ scope: string; codes: {
     url: string;
     image: string;
@@ -20,7 +22,6 @@ export default function TablesAdmin() {
   }[] } | null>(null);
   const codes = batch?.scope === scope ? batch.codes : [];
   async function show(tables?: Table[]) {
-    const outlet = cat.data?.outlet;
     if (!outlet) return;
     await qrAction.run(async () => {
     const QRCode = (await import("qrcode")).default;
@@ -49,27 +50,27 @@ export default function TablesAdmin() {
           </p>
         </div>
       </div>
-      <ErrorMessage message={r.error || cat.error || a.error || qrAction.error} />
+      <ErrorMessage message={r.error || identity.error || workspaces.error || a.error || qrAction.error} />
       <section className="panel">
         <h2>Satu link pemesanan toko</h2>
         <p>
-          Bagikan /m/{cat.data?.outlet.slug}. Pelanggan memilih bawa pulang atau
+          Bagikan /m/{outlet?.slug}. Pelanggan memilih bawa pulang atau
           meja tanpa QR berbeda.
         </p>
         <div className="actions">
           <button
             className="button"
-            disabled={!cat.data || qrAction.busy}
+            disabled={!outlet || qrAction.busy}
             onClick={() => void show()}
           >
             Lihat QR toko
           </button>
-          {cat.data && (
+          {outlet && (
             <a
               className="button secondary"
               target="_blank"
               rel="noreferrer"
-              href={"/m/" + cat.data.outlet.slug}
+              href={"/m/" + outlet.slug}
             >
               Buka menu toko
             </a>
@@ -78,7 +79,7 @@ export default function TablesAdmin() {
       </section>
       <section className="panel">
         <div className="actions">
-          <button className="button" disabled={!cat.data || !r.data?.length || qrAction.busy} onClick={() => void show(r.data!)}>
+          <button className="button" disabled={!outlet || !r.data?.length || qrAction.busy} onClick={() => void show(r.data!)}>
             {qrAction.busy ? "Menyiapkan QR..." : "Generate QR semua meja"}
           </button>
         </div>
@@ -133,7 +134,7 @@ export default function TablesAdmin() {
                 <button
                   className="button"
                   onClick={() => void show([t])}
-                  disabled={!cat.data || qrAction.busy}
+                  disabled={!outlet || qrAction.busy}
                 >
                   Lihat QR
                 </button>
@@ -181,7 +182,7 @@ export default function TablesAdmin() {
           <div className="qr-sheet">
           {codes.map(qr => <article className="qr-card" key={qr.url}>
           <h2>
-            {cat.data?.outlet.name} · {qr.isTable ? `Meja ${qr.label}` : "Menu toko"}
+            {outlet?.name} · {qr.isTable ? `Meja ${qr.label}` : "Menu toko"}
           </h2>
           <img
             src={qr.image}
@@ -196,7 +197,7 @@ export default function TablesAdmin() {
           <div className="actions">
             <a
               className="button"
-              download={`${cat.data?.outlet.slug}-${qr.isTable ? "meja-" : ""}${qr.label.replace(/[^a-zA-Z0-9_-]/g, "_")}.png`}
+              download={`${outlet?.slug}-${qr.isTable ? "meja-" : ""}${qr.label.replace(/[^a-zA-Z0-9_-]/g, "_")}.png`}
               href={qr.image}
             >
               Unduh QR {qr.isTable ? `meja ${qr.label}` : "toko"}

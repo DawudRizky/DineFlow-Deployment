@@ -1,5 +1,7 @@
 # Selective loading and cache boundaries
 
+Latest follow-up: [efficiency audit, QR request reduction and remaining measurement limits](efficiency-audit-2026-12-08.md).
+
 ## Inspection and decisions
 
 The existing Next 16.5 client uses `lib/api.ts` for transport, `useResource`
