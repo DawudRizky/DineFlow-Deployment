@@ -55,7 +55,7 @@ export class AuthService {
     if (
       !s ||
       s.expiresAt <= new Date() ||
-      !s.user.active ||
+      !s.user.active || s.user.activationPending ||
       s.credentialVersion !== s.user.credentialVersion
     )
       return null;
@@ -97,7 +97,7 @@ export class AuthService {
     const valid = user
       ? await verifyPassword(user.passwordHash, password)
       : await hashPassword(password).then(() => false);
-    if (!user || !user.active || !valid)
+    if (!user || !user.active || user.activationPending || !valid)
       throw new UnauthorizedException("Email atau kata sandi salah");
     return user;
   }
@@ -130,6 +130,7 @@ export class AuthService {
         throw new UnauthorizedException(
           "Akun tidak memiliki akses workspace aktif",
         );
+      await tx.user.update({where:{id:user.id},data:{lastLoginAt:new Date()}});
       await tx.staffSession.create({
         data: {
           tokenHash: hash(raw),
@@ -151,46 +152,8 @@ export class AuthService {
     }
     return identity;
   }
-  async register(input: z.infer<typeof registerSchema>, res: Response) {
-    const passwordHash = await hashPassword(input.password);
-    const email = normalizeEmail(input.email);
-    await this.db.serial(async (tx) => {
-      if (await tx.user.findUnique({ where: { email } }))
-        throw new ForbiddenException("Email sudah digunakan. Silakan masuk");
-      const organization = await tx.organization.create({
-        data: {
-          name: input.name,
-          businessType: input.businessType,
-          modules: [],
-        },
-      });
-      const outlet = await tx.outlet.create({
-        data: {
-          organizationId: organization.id,
-          name: input.outletName,
-          slug: input.slug,
-        },
-      });
-      await tx.onboardingState.create({ data: { outletId: outlet.id } });
-      const user = await tx.user.create({
-        data: {
-          email,
-          name: input.userName,
-          passwordHash,
-          outletId: outlet.id,
-          role: "OWNER",
-        },
-      });
-      await tx.audit.create({
-        data: {
-          outletId: outlet.id,
-          actorId: user.id,
-          action: "business.register",
-          entityId: organization.id,
-        },
-      });
-    });
-    return this.login(email, input.password, res);
+  async register(_input: z.infer<typeof registerSchema>, _res: Response) {
+    throw new ForbiddenException("Pembuatan akun hanya oleh superadmin. Hubungi administrator platform");
   }
   async logout(req: Request, res: Response) {
     if (req.cookies[authCookies.staff])

@@ -1,3 +1,4 @@
+import { registerFixture } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -7,10 +8,10 @@ test("partial refund, private proof download and full refund remain visible with
   const origin = "http://localhost:3000",
     tag = randomUUID();
   async function post(path: string, data: unknown) {
-    const r = await page.request.post(`/api/v1${path}`, {
+    const r = await (path === "/auth/register" ? registerFixture(page.request, {data}) : page.request.post(`/api/v1${path}`, {
       headers: { Origin: origin, "Idempotency-Key": randomUUID() },
       data,
-    });
+    }));
     expect(r.status(), await r.text()).toBe(201);
     return r.json();
   }

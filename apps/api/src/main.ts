@@ -48,6 +48,8 @@ async function main() {
     [apiPath("/auth/login"), apiPath("/auth/register")],
     rateLimit({ windowMs: 15 * 60_000, limit: 30 }),
   );
+  app.use(apiPath("/platform/login"), rateLimit({windowMs:15*60_000,limit:10}));
+  app.use(apiPath("/auth/activate"), rateLimit({windowMs:15*60_000,limit:20}));
   app.use(
     apiPath("/auth/password/forgot"),
     rateLimit({ windowMs: 15 * 60000, limit: 10 }),

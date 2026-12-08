@@ -18,3 +18,4 @@ export * from "./permissions";
 export * from "./refunds";
 export * from "./reports";
 export * from "./homepage";
+export * from "./platform";

@@ -45,7 +45,7 @@ export default function Invitation() {
               Undangan untuk <strong>{preview.email}</strong>, peran{" "}
               {preview.role}. Anda hanya memperoleh akses ke outlet ini.
             </p>
-            <form
+            {!preview.existingAccount ? <p className="error">Akun harus dibuat superadmin dan diaktivasi sebelum menerima undangan. Hubungi owner atau administrator platform.</p> : <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -55,9 +55,6 @@ export default function Invitation() {
                     {
                       token,
                       password: f.get("password"),
-                      ...(!preview.existingAccount
-                        ? { name: f.get("name") }
-                        : {}),
                     },
                   );
                   window.location.assign(
@@ -110,7 +107,7 @@ export default function Invitation() {
                   ? "Masuk & terima undangan"
                   : "Buat akun & terima undangan"}
               </button>
-            </form>
+            </form>}
           </>
         )
       )}

@@ -1,4 +1,18 @@
 # MASTER DEVELOPMENT INSTRUCTION
+## Current account provisioning policy
+
+The user superseded public registration with superadmin-only login-account
+creation. Follow [the platform administration guide](docs/superadmin-implementation.md).
+Do not reopen `/auth/register`, owner staff creation or new-user creation through
+invitation acceptance. Owners manage authorized tenant memberships and submit
+account requests; only platform administrators provision new login identities.
+Keep platform identity, MFA, sessions and audit separate from tenant authorization;
+platform access must not imply financial or private-file access. Financial accounts
+(cash/bank) and guest QR sessions are unaffected. Preserve this policy when updating
+legacy onboarding/registration guidance below; use explicit synthetic fixtures in
+tests instead of runtime registration bypasses. Never commit bootstrap passwords,
+authenticator secrets, enrollment QR images or activation/session tokens.
+
 ## Transform DineFlow into a Multi-Tenant Business Financial Management Platform
 
 Act as a Senior Software Architect, Senior Full-Stack Engineer, Database Architect, UI/UX Designer, Security Engineer, and SaaS Product Engineer.

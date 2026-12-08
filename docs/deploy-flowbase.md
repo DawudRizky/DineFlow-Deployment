@@ -1,5 +1,11 @@
 # Deployment Flowbase
 
+**Kebijakan akun terbaru:** pembuatan akun login hanya melalui superadmin.
+Siapkan migrasi, bootstrap, MFA dan pemulihan platform mengikuti
+[panduan superadmin](superadmin-implementation.md). Registrasi publik ditutup;
+owner mengajukan akun melalui menu anggota. Jangan menjalankan ulang bootstrap
+owner lama untuk menggantikan bootstrap superadmin.
+
 Ini adalah panduan deployment terkini untuk branding per bisnis, akses outlet/akun, cashflow, POS opsional, refund, bukti privat, laporan gabungan dan dummy Geng Ayam. Contoh memakai **Bash pada VPS Linux**, bukan PowerShell. Paket telah diuji lokal; deployment pada VPS/domain sungguhan belum dilakukan.
 
 ## 1. Lingkungan dan prasyarat

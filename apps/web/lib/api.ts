@@ -71,6 +71,8 @@ const protectedPath = (path: string) => /^\/(finance|admin|pos|kitchen|workspace
 export async function api<T>(path: string, options: {
   method?: string; body?: unknown; key?: string; signal?: AbortSignal; fresh?: boolean;
 } = {}): Promise<T> {
+  // Platform sessions are independent of staff/tenant scopes and never retained.
+  if (path === "/platform" || path.startsWith("/platform/")) return transport<T>(path, options);
   const write = (options.method ?? "GET") !== "GET";
   if (write) {
     // Uploading an unattached asset does not change any displayed business data.
@@ -103,6 +105,10 @@ export async function api<T>(path: string, options: {
 const securityChannel = typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel("flowbase-session") : null;
 if (securityChannel) securityChannel.onmessage = () => {
+  if (window.location.pathname.startsWith("/superadmin")) {
+    resourceCache.clear(false, false);
+    return;
+  }
   resourceCache.clear(false);
   window.location.assign("/workspaces");
 };

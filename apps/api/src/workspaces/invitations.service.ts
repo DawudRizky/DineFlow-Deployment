@@ -9,7 +9,6 @@ import {
 } from "@dineflow/contracts";
 import { AuthService, Identity } from "../auth/auth";
 import { authCookies, normalizeEmail } from "../auth/identity-policy";
-import { hashPassword } from "../auth/passwords";
 import { appLink, linkKey, sealToken, openToken } from "../auth/link-tokens";
 import { Database } from "../core/database";
 import { Commands, audit, ensure, hash, token } from "../core/commands";
@@ -51,6 +50,8 @@ export class InvitationsService {
       { ...input, email },
       async (tx) => {
         await requireOutletOwner(tx, user);
+        const recipient = await tx.user.findUnique({where:{email}});
+        ensure(recipient?.active && !recipient.activationPending, "Akun harus dibuat superadmin dan diaktivasi terlebih dahulu");
         const outlet = await tx.outlet.findUniqueOrThrow({
           where: { id: user.outletId },
         });
@@ -185,16 +186,10 @@ export class InvitationsService {
       existing && input.password
         ? await this.auth.credentials(target.email, input.password)
         : null;
-    if (!existing)
-      ensure(
-        input.name && input.password && input.password.length >= 12,
-        "Akun baru memerlukan nama dan kata sandi minimal 12 karakter",
-      );
-    const passwordHash =
-      !existing && input.password ? await hashPassword(input.password) : null;
+    ensure(existing?.active && !existing.activationPending,"Akun harus dibuat superadmin dan diaktivasi terlebih dahulu");
     const result = await this.db.serial(async (tx) => {
       const invite = await this.valid(tx, input.token);
-      let user = await tx.user.findUnique({ where: { email: invite.email } });
+      const user = await tx.user.findUnique({ where: { email: invite.email } });
       const isNew = !user;
       if (user) {
         const raw = req.cookies?.[authCookies.staff];
@@ -233,19 +228,7 @@ export class InvitationsService {
             data: { outletId: invite.outletId },
           });
       } else {
-        ensure(
-          input.name && passwordHash,
-          "Isi nama dan kata sandi untuk membuat akun undangan",
-        );
-        user = await tx.user.create({
-          data: {
-            email: invite.email,
-            name: input.name,
-            passwordHash,
-            outletId: invite.outletId,
-            role: invite.role,
-          },
-        });
+        throw new UnauthorizedException("Akun harus dibuat superadmin terlebih dahulu");
       }
       const access = invite.accessPolicy
         ? invitationAccessSchema.parse(invite.accessPolicy)

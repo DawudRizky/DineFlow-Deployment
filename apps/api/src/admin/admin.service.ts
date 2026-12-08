@@ -166,6 +166,7 @@ export class AdminService {
     input: z.infer<typeof staffSchema>,
     id?: string,
   ) {
+    ensure(id, "Pembuatan akun hanya oleh superadmin; ajukan akun melalui pengelolaan anggota");
     const passwordHash = await hashPassword(input.password);
     return this.db.serial(async (tx) => {
       if (id) {

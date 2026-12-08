@@ -1,3 +1,4 @@
+import { registerFixture } from "../support/browser-accounts";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { brandingSchema } from "../../packages/contracts/src";
@@ -5,7 +6,7 @@ import { brandingSchema } from "../../packages/contracts/src";
 async function storefrontOwner(page: Page) {
   const tag = randomUUID();
   const headers = { Origin: "http://localhost:3000" };
-  const response = await page.request.post("/api/v1/auth/register", {
+  const response = await registerFixture(page.request, {
     headers,
     data: {
       email: `homepage-${tag}@test.local`,

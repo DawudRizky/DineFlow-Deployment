@@ -90,8 +90,7 @@ export default function Login() {
           <Link href="/staff/forgot-password">Lupa kata sandi?</Link>
         </p>
         <small>
-          Akun staf dibuat oleh pemilik outlet.{" "}
-          <Link href="/staff/register">Daftarkan bisnis baru</Link>
+          Akun dibuat oleh superadmin. Hubungi pengelola platform untuk akses baru.
         </small>
       </section>
     </main>

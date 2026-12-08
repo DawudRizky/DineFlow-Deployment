@@ -1,3 +1,4 @@
+import { registerFixture } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -7,10 +8,10 @@ test("consolidated report filters branches, reconciles totals, exports authorize
   const tag = randomUUID(),
     origin = "http://localhost:3000";
   async function post(path: string, data: unknown) {
-    const response = await page.request.post(`/api/v1${path}`, {
+    const response = await (path === "/auth/register" ? registerFixture(page.request, {data}) : page.request.post(`/api/v1${path}`, {
       headers: { Origin: origin, "Idempotency-Key": randomUUID() },
       data,
-    });
+    }));
     expect(response.status(), await response.text()).toBe(201);
     return response.json();
   }

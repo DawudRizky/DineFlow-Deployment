@@ -29,7 +29,7 @@ export default async function Home() {
           dan kelola setiap toko dalam workspace tersendiri.
         </p>
         <div className="welcome-links">
-          <Link className="button" href="/staff/register">
+          <Link className="button" href="/staff/login">
             Mulai kelola bisnis <ArrowUpRight size={18} />
           </Link>
           <Link className="button secondary" href="/staff/login">

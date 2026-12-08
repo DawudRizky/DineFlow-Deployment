@@ -1,3 +1,4 @@
+import { registerFixture, availableBrowserAccount } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 test("owner assigns account access and a member sees only authorized balances and actions", async ({
@@ -8,7 +9,7 @@ test("owner assigns account access and a member sees only authorized balances an
     password = "Flowbase-permissions-browser-2026!",
     tag = randomUUID();
   const headers = { Origin: origin, "Idempotency-Key": randomUUID() };
-  const registered = await page.request.post("/api/v1/auth/register", {
+  const registered = await registerFixture(page.request, {
     headers,
     data: {
       email: `owner-${tag}@test.local`,
@@ -45,6 +46,7 @@ test("owner assigns account access and a member sees only authorized balances an
     },
   });
   const email = `member-${tag}@test.local`;
+  await availableBrowserAccount(email,password);
   await page.goto("/business");
   const invitation = page
     .locator("section")
@@ -77,7 +79,6 @@ test("owner assigns account access and a member sees only authorized balances an
         headers: { Origin: origin },
         data: {
           token: new URL(link).hash.slice(7),
-          name: "Anggota Uji",
           password,
         },
       },
@@ -118,15 +119,15 @@ test("owner assigns account access and a member sees only authorized balances an
           exact: true,
         }),
       });
-    await access.locator("summary").filter({ hasText: "Anggota Uji" }).click();
+    await access.locator("summary").filter({ hasText: "Pre-provisioned member" }).click();
     const editor = access
       .locator("details")
       .filter({
-        has: page.locator("summary").filter({ hasText: "Anggota Uji" }),
+        has: page.locator("summary").filter({ hasText: "Pre-provisioned member" }),
       });
     await editor.getByLabel("Kas ditugaskan", { exact: true }).uncheck();
     await editor
-      .getByRole("button", { name: "Simpan akses Anggota Uji", exact: true })
+      .getByRole("button", { name: "Simpan akses Pre-provisioned member", exact: true })
       .click();
     await expect(access.getByRole("status")).toHaveText("Hak akses disimpan.");
     const members = await page.request.get("/api/v1/workspaces/access");
@@ -137,7 +138,7 @@ test("owner assigns account access and a member sees only authorized balances an
     expect(
       (await member.request.get(origin + "/api/v1/auth/me")).status(),
     ).toBe(401);
-    await access.locator("summary").filter({ hasText: "Anggota Uji" }).click();
+    await access.locator("summary").filter({ hasText: "Pre-provisioned member" }).click();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await access.screenshot({ path: "test-results/permissions-desktop.png" });
     await page.setViewportSize({ width: 390, height: 844 });

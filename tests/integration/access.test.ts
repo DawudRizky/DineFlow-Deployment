@@ -1,3 +1,4 @@
+import { ownerFixture, availableAccountFixture } from "../support/accounts";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -21,6 +22,9 @@ async function request(
   key = randomUUID(),
   method?: string,
 ) {
+  if (path === "/auth/register") {body = await ownerFixture(db,body);path = "/auth/login";}
+  // Legacy invitation regression fixtures now use pre-provisioned accounts.
+  if(path === "/workspaces/invitations" && body && (body as {email?:string}).email) await availableAccountFixture(db,(body as {email:string}).email,password);
   const r = await fetch(base + path, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
@@ -301,17 +305,15 @@ test("invitations preserve tenant scope, require recipient authentication, expir
   assert.equal(
     (await request("/auth/invitations/inspect", { token: raw })).data
       .existingAccount,
-    false,
+    true,
   );
   const accepted = await Promise.all([
     request("/auth/invitations/accept", {
       token: raw,
-      name: "Anggota baru",
       password,
     }),
     request("/auth/invitations/accept", {
       token: raw,
-      name: "Anggota baru",
       password,
     }),
   ]);

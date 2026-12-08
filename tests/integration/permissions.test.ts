@@ -1,3 +1,4 @@
+import { ownerFixture, availableAccountFixture } from "../support/accounts";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -19,6 +20,7 @@ async function request(
   key = randomUUID(),
   method?: string,
 ) {
+  if (path === "/auth/register") {body = await ownerFixture(db,body);path = "/auth/login";}
   const r = await fetch(base + path, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
@@ -330,6 +332,7 @@ test("member permissions restrict balances, partial journal metadata, CSV, write
   );
   // Snapshot restrictions are applied in the same transaction that accepts an invitation.
   const invitedEmail = `restricted-${randomUUID()}@test.local`;
+  await availableAccountFixture(db,invitedEmail,password);
   const invite = await request(
     "/workspaces/invitations",
     {
@@ -348,7 +351,6 @@ test("member permissions restrict balances, partial journal metadata, CSV, write
   const token = new URL(invite.data.url).hash.slice(7);
   const accepted = await request("/auth/invitations/accept", {
     token,
-    name: "Restricted invite",
     password,
   });
   assert.equal(accepted.status, 201, JSON.stringify(accepted.data));

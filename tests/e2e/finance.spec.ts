@@ -1,3 +1,4 @@
+import { registerFixture } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { businessDate } from "../../packages/contracts/src";
 import { randomUUID } from "node:crypto";
@@ -5,21 +6,7 @@ test("business onboarding, cashflow posting, branding and clean workspace switch
   page,
 }) => {
   const slug = `e2e-fin-${randomUUID()}`;
-  await page.goto("/staff/register");
-  await page
-    .getByLabel("Nama Anda", { exact: true })
-    .fill("Owner Uji Cashflow");
-  await page.getByLabel("Email", { exact: true }).fill(`${slug}@test.local`);
-  await page
-    .getByLabel("Kata sandi (minimal 12 karakter)")
-    .fill("Flowbase-e2e-password-2026!");
-  await page
-    .getByLabel("Nama bisnis", { exact: true })
-    .fill("DATA UJI Flowbase");
-  await page.getByLabel("Nama outlet pertama").fill("Cabang Utama");
-  await page.getByLabel("Slug outlet (unik)").fill(slug);
-  await page.getByRole("button", { name: "Buat akun & lanjutkan" }).click();
-  await expect(page).toHaveURL("/onboarding");
+  await registerFixture(page.request, {data:{email:`${slug}@test.local`,password:"Flowbase-e2e-password-2026!",userName:"Owner Uji Cashflow",name:"DATA UJI Flowbase",outletName:"Cabang Utama",slug,businessType:"GENERAL"}});
   await page.goto("/finance/accounts");
   await page.getByLabel("Nama akun", { exact: true }).fill("Kas Uji Cashflow");
   await page.getByRole("button", { name: "Tambah akun", exact: true }).click();
@@ -159,7 +146,7 @@ test("account/category customization, payment mapping and receipt settings work 
   page,
 }) => {
   const slug = `custom-${randomUUID()}`;
-  const registered = await page.request.post("/api/v1/auth/register", {
+  const registered = await registerFixture(page.request, {
     headers: { Origin: "http://localhost:3000" },
     data: {
       email: `${slug}@test.local`,

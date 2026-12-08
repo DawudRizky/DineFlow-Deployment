@@ -1,156 +1,25 @@
 "use client";
-import { staffPasswordLimits, Role, roles } from "@dineflow/contracts";
+import { roles, type Role, type PlatformRequest } from "@dineflow/contracts";
+import Link from "next/link";
 import { useState } from "react";
-import { ErrorMessage, Field } from "../../../components/ui";
-import { api } from "../../../lib/api";
+import { ErrorMessage, Field, Loading, Empty } from "../../../components/ui";
+import { api, mutate } from "../../../lib/api";
 import { useAction, useResource } from "../../../lib/hooks";
-interface Member {
-  id: string;
-  email: string;
-  name: string;
-  role: Role;
-  active: boolean;
-}
-const newStaffDraft = () => ({
-  name: "",
-  email: "",
-  password: "",
-  role: "CASHIER" as Role,
-});
 export default function StaffAdmin() {
-  const r = useResource<Member[]>("/admin/staff");
-  const a = useAction(r.reload);
-  const [draft, setDraft] = useState(newStaffDraft);
-  const [editing, setEditing] = useState("");
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">TIM & AKSES</span>
-          <h1>Tim yang saling melengkapi.</h1>
-          <p>
-            Akun staf dibuat owner. Kata sandi baru minimal{" "}
-            {staffPasswordLimits.min} karakter.
-          </p>
-        </div>
-      </div>
-      <ErrorMessage message={r.error || a.error} />
-      <section className="panel">
-        <h2>
-          {editing ? "Edit staf / reset kata sandi" : "Tambah anggota tim"}
-        </h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void a.run(async () => {
-              await api(`/admin/staff${editing ? `/${editing}` : ""}`, {
-                method: editing ? "PATCH" : "POST",
-                body: draft,
-              });
-              setEditing("");
-              setDraft(newStaffDraft());
-            });
-          }}
-        >
-          <div className="form-grid">
-            <Field label="Nama">
-              <input
-                required
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              />
-            </Field>
-            <Field label="Email">
-              <input
-                required
-                type="email"
-                value={draft.email}
-                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-              />
-            </Field>
-            <Field label="Kata sandi baru">
-              <input
-                required
-                type="password"
-                minLength={staffPasswordLimits.min}
-                maxLength={staffPasswordLimits.max}
-                autoComplete="new-password"
-                value={draft.password}
-                onChange={(e) =>
-                  setDraft({ ...draft, password: e.target.value })
-                }
-              />
-            </Field>
-            <Field label="Peran">
-              <select
-                value={draft.role}
-                onChange={(e) =>
-                  setDraft({ ...draft, role: e.target.value as Role })
-                }
-              >
-                {roles.map((role) => (
-                  <option key={role}>{role}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <button className="button" disabled={a.busy}>
-            Simpan staf
-          </button>
-        </form>
-      </section>
-      <section className="panel table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Nama</th>
-              <th>Email</th>
-              <th>Peran</th>
-              <th>Status</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.data?.map((u) => (
-              <tr key={u.id}>
-                <td>{u.name}</td>
-                <td>{u.email}</td>
-                <td>{u.role}</td>
-                <td>{u.active ? "Aktif" : "Nonaktif"}</td>
-                <td>
-                  <div className="actions">
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        setEditing(u.id);
-                        setDraft({
-                          name: u.name,
-                          email: u.email,
-                          role: u.role,
-                          password: "",
-                        });
-                      }}
-                    >
-                      Edit / reset
-                    </button>
-                    <button
-                      className="text-button danger-text"
-                      disabled={a.busy || !u.active}
-                      onClick={() =>
-                        void a.run(() =>
-                          api(`/admin/staff/${u.id}`, { method: "DELETE" }),
-                        )
-                      }
-                    >
-                      Nonaktifkan
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </>
-  );
+    const members = useResource<{
+        id: string;
+        name: string;
+        email: string;
+        role: Role;
+        active: boolean;
+    }[]>("/admin/staff");
+    const requests = useResource<PlatformRequest[]>("/workspaces/account-requests");
+    const action = useAction(async () => { await Promise.all([members.reload(), requests.reload()]); });
+    const [message, setMessage] = useState("");
+    return <><div className="page-heading"><div><span className="eyebrow">TIM & AKSES</span><h1>Kelola anggota tim</h1><p>Akun baru dibuat superadmin. Owner mengelola akses outlet dan mengajukan kebutuhan akun.</p></div><Link className="button secondary" href="/business">Undang akun tersedia / atur izin</Link></div><ErrorMessage message={members.error || requests.error || action.error}/>{message && <p className="success">{message}</p>}
+    <section className="panel"><h2>Ajukan akun baru ke superadmin</h2><form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); void action.run(async () => { await mutate("/workspaces/account-requests", { name: f.get("name"), email: f.get("email"), role: f.get("role") }); setMessage("Permintaan tercatat. Akun belum dibuat sampai disetujui superadmin."); form.reset(); }); }}><div className="form-grid"><Field label="Nama pengguna"><input name="name" required maxLength={80}/></Field><Field label="Email pengguna"><input name="email" type="email" required maxLength={200}/></Field><Field label="Peran yang diajukan"><select name="role" defaultValue="CASHIER">{roles.map(r => <option key={r}>{r}</option>)}</select></Field></div><button className="button" disabled={action.busy}>Ajukan akun</button></form></section>
+    <section className="panel table-scroll"><h2>Anggota outlet</h2>{members.loading ? <Loading /> : <table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Akses outlet</th><th>Aksi</th></tr></thead><tbody>{members.data?.map(m => <tr key={m.id}><td>{m.name}</td><td>{m.email}</td><td>{m.role}</td><td>{m.active ? "Aktif" : "Dicabut"}</td><td><button className="text-button danger-text" disabled={action.busy || !m.active} onClick={() => { if (window.confirm("Cabut akses pengguna dari outlet ini?"))
+        void action.run(() => api(`/admin/staff/${m.id}`, { method: "DELETE" })); }}>Cabut akses outlet</button></td></tr>)}</tbody></table>}</section>
+    <section className="panel"><h2>Permintaan akun terbaru</h2>{requests.loading ? <Loading /> : requests.data?.length ? <ul>{requests.data.map(r => <li key={r.id}>{r.name} · {r.email} · {r.status}{r.reason ? ` · ${r.reason}` : ""}</li>)}</ul> : <Empty>Belum ada permintaan akun.</Empty>}</section>
+  </>;
 }

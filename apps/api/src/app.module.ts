@@ -1,4 +1,6 @@
 import { RecoveryService } from "./auth/recovery.service";
+import { PlatformService } from "./platform/platform.service";
+import { PlatformController, AccountActivationController, AccountRequestController } from "./platform/platform.controller";
 import { PublicAssetStorage } from "./core/asset-storage";
 import { PublicAssetsController } from "./uploads/public-assets.controller";
 import { HomepageService } from "./storefront/homepage.service";
@@ -69,6 +71,7 @@ class HealthController {
 @Module({
   imports: [CoreModule, CatalogTablesModule, OrdersModule],
   controllers: [
+    PlatformController, AccountActivationController, AccountRequestController,
     PublicAssetsController,
     HomepageController,
     OnboardingController,
@@ -88,6 +91,7 @@ class HealthController {
     UploadsController,
   ],
   providers: [
+    PlatformService,
     PublicModuleGuard,
     RecoveryService,
     InvitationsService,

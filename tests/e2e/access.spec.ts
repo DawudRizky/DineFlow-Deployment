@@ -1,3 +1,4 @@
+import { registerFixture, availableBrowserAccount } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
@@ -6,7 +7,7 @@ const origin = "http://localhost:3000";
 async function register(request: import("@playwright/test").APIRequestContext) {
   const tag = randomUUID();
   const email = `access-browser-${tag}@test.local`;
-  const response = await request.post("/api/v1/auth/register", {
+  const response = await registerFixture(request, {
     headers: { Origin: origin },
     data: {
       email,
@@ -91,6 +92,7 @@ test("owner shares a one-time invitation and a new member accepts only the assig
   await register(page.request);
   await page.goto("/business");
   const email = `member-browser-${randomUUID()}@test.local`;
+  await availableBrowserAccount(email,password);
   await page.getByLabel("Email penerima undangan", { exact: true }).fill(email);
   await page
     .getByRole("combobox", { name: "Peran undangan", exact: true })
@@ -113,17 +115,14 @@ test("owner shares a one-time invitation and a new member accepts only the assig
     await expect(recipient.getByText(email, { exact: true })).toBeVisible();
     await expect(recipient).not.toHaveURL(/#token=/);
     await recipient
-      .getByLabel("Nama Anda", { exact: true })
-      .fill("Anggota finance");
-    await recipient
-      .getByLabel("Buat kata sandi", { exact: true })
+      .getByLabel("Kata sandi akun", { exact: true })
       .fill(password);
     await recipient.screenshot({
       path: "test-results/invitation-mobile.png",
       fullPage: true,
     });
     await recipient
-      .getByRole("button", { name: "Buat akun & terima undangan", exact: true })
+      .getByRole("button", { name: "Masuk & terima undangan", exact: true })
       .click();
     await expect(recipient).toHaveURL(/\/finance$/);
     await expect(recipient.locator(".staff-top")).toContainText(

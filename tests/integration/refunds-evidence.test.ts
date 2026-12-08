@@ -1,3 +1,4 @@
+import { ownerFixture } from "../support/accounts";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -20,6 +21,7 @@ async function request(
   key = randomUUID(),
   method?: string,
 ) {
+  if (path === "/auth/register") {body = await ownerFixture(db,body);path = "/auth/login";}
   const r = await fetch(base + path, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {

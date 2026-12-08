@@ -5,6 +5,42 @@ datasource db {
  provider = "postgresql"
  url = env("DATABASE_URL")
 }
+// Platform administrators have no implicit tenant membership or financial access.
+model PlatformAdmin {
+ id String @id @default(uuid()) @db.Uuid
+ email String @unique
+ name String
+ passwordHash String
+ encryptedTotpSecret String
+ lastTotpStep BigInt @default(-1)
+ active Boolean @default(true)
+ credentialVersion Int @default(0)
+ createdAt DateTime @default(now())
+ lastLoginAt DateTime?
+ sessions PlatformAdminSession[]
+ reviewedRequests AccountRequest[]
+}
+model PlatformAdminSession {
+ id String @id @default(uuid()) @db.Uuid
+ adminId String @db.Uuid
+ admin PlatformAdmin @relation(fields:[adminId],references:[id],onDelete:Restrict)
+ tokenHash String @unique
+ credentialVersion Int
+ expiresAt DateTime
+ @@index([adminId])
+ @@index([expiresAt])
+}
+model PlatformAudit {
+ id String @id @default(uuid()) @db.Uuid
+ actorId String @db.Uuid
+ action String
+ entityId String
+ reason String?
+ requestId String?
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+ @@index([entityId,createdAt])
+}
 model Organization {
  id String @id @default(uuid()) @db.Uuid
  name String
@@ -66,6 +102,7 @@ model Outlet {
  paymentMappings PaymentAccountMapping[]
  onboarding OnboardingState?
  invitations Invitation[]
+ accountRequests AccountRequest[]
  @@unique([id,organizationId])
 }
 model User {
@@ -78,9 +115,41 @@ model User {
  credentialVersion Int @default(0)
  role String
  active Boolean @default(true)
+ activationPending Boolean @default(false)
+ createdAt DateTime?
+ lastLoginAt DateTime?
  sessions StaffSession[]
  memberships Membership[]
  passwordResets PasswordReset[]
+ activations AccountActivation[]
+ accountRequests AccountRequest[]
+}
+model AccountActivation {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @db.Uuid
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ tokenHash String @unique
+ credentialVersion Int
+ expiresAt DateTime
+ consumedAt DateTime?
+ @@index([userId])
+}
+model AccountRequest {
+ id String @id @default(uuid()) @db.Uuid
+ outletId String @db.Uuid
+ outlet Outlet @relation(fields:[outletId],references:[id],onDelete:Restrict)
+ requestedBy String @db.Uuid
+ requester User @relation(fields:[requestedBy],references:[id],onDelete:Restrict)
+ email String
+ name String
+ role String
+ status String @default("PENDING")
+ reason String?
+ reviewedBy String? @db.Uuid
+ reviewer PlatformAdmin? @relation(fields:[reviewedBy],references:[id],onDelete:Restrict)
+ createdAt DateTime @default(now())
+ @@unique([outletId,email])
+ @@index([status,createdAt])
 }
 model StaffSession {
  id String @id @default(uuid()) @db.Uuid
