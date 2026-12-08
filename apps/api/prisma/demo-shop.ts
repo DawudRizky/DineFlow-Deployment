@@ -5,17 +5,33 @@ import { PrismaClient } from "@prisma/client";
 import { token } from "../src/core/commands";
 import { hashPassword } from "../src/auth/passwords";
 import { seedAssets } from "./demo-assets";
+async function requireOwnedDemo(db: Pick<PrismaClient, "audit">, outletId: string, slug: string) {
+  if (!await db.audit.findFirst({where:{outletId,actorId:demoMarkers.actor,action:demoMarkers.catalog,entityId:slug}}))
+    throw new Error("Demo slug belongs to data without the expected seed marker; nothing was changed.");
+}
 export async function seedDemoShop(db: PrismaClient, password: string, config: DemoShopConfig) {
   requireDemoPassword(password);
-  const images = await seedAssets();
   const existing = await db.outlet.findUnique({
     where: { slug: config.slug },
   });
-  if (existing) {
+  if (existing) await requireOwnedDemo(db, existing.id, config.slug);
+  else if (await db.user.count({where:{email:{in:config.staff.map(s=>s.email)}}})) {
+    // Another seed may have committed between the slug and email reads.
+    const concurrent = await db.outlet.findUnique({where:{slug:config.slug}});
+    if (!concurrent) throw new Error("Demo email already exists; no user or outlet was changed.");
+    await requireOwnedDemo(db, concurrent.id, config.slug);
+  }
+  const images = await seedAssets();
+  const passwordHash = await hashPassword(password);
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`demo:${config.slug}`}))`;
+    const current = await tx.outlet.findUnique({where:{slug:config.slug}});
+    if (current) {
+      await requireOwnedDemo(tx, current.id, config.slug);
     for (const [name, imageKey] of Object.entries(images))
       await db.menuItem.updateMany({
         where: {
-          outletId: existing.id,
+          outletId: current.id,
           name: demoMenu[name as DemoMenuKey].name,
           imageKey: null,
         },
@@ -24,10 +40,10 @@ export async function seedDemoShop(db: PrismaClient, password: string, config: D
     console.log(
       "Demo outlet exists; missing demo images refreshed, other data unchanged.",
     );
-    return { outlet: existing, created: false };
+    return { outlet: current, created: false };
   }
-  const passwordHash = await hashPassword(password);
-  const outlet = await db.$transaction(async (tx) => {
+    if (await tx.user.count({where:{email:{in:config.staff.map(s=>s.email)}}}))
+      throw new Error("Demo email already exists; no user or outlet was changed.");
     const organization = await tx.organization.create({
       data: { name: config.organizationName },
     });
@@ -42,7 +58,7 @@ export async function seedDemoShop(db: PrismaClient, password: string, config: D
     });
     for (const { name, email, role } of config.staff)
       await tx.user.create({
-        data: { name, email, role, passwordHash, outletId: outlet.id },
+        data: { name, email, role, passwordHash, outletId: outlet.id, createdAt: new Date(), active:true, activationPending:false },
       });
     const bakery = await tx.category.create({
       data: { outletId: outlet.id, name: "Dari oven", sortOrder: 0 },
@@ -109,7 +125,6 @@ export async function seedDemoShop(db: PrismaClient, password: string, config: D
       ]) await tx.menuItem.create({ data: { outletId: outlet.id, imageKey: images.butter, ...item } });
     }
     await tx.audit.create({ data: { outletId: outlet.id, actorId: demoMarkers.actor, action: demoMarkers.catalog, entityId: config.slug } });
-    return outlet;
-  });
-  return { outlet, created: true };
+    return {outlet,created:true};
+  }, {maxWait:10000,timeout:15000});
 }

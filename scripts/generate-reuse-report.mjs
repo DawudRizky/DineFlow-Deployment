@@ -229,7 +229,7 @@ const purposes = {
   "apps/api/src/realtime/realtime.ts": "Autentikasi room Socket.IO dan worker persistent outbox setelah commit.",
   "apps/api/src/uploads/uploads.controller.ts": "Upload owner-only: batas ukuran, validasi isi, re-encode WebP, nama acak dan audit.",
   "apps/api/prisma/seed.ts": "Perintah eksplisit untuk fixture outlet/menu/staf/meja demo; bukan data produksi otomatis.",
-  "apps/api/prisma/bootstrap.ts": "Perintah satu kali untuk owner awal di instalasi kosong, menggunakan environment yang diberikan operator.",
+  "apps/api/prisma/bootstrap.ts": "Entry point bootstrap owner lama yang telah dinonaktifkan; mengarahkan operator ke bootstrap superadmin tanpa membuat data.",
   "apps/api/prisma/demo-assets.ts": "Membuat ilustrasi demo asli menjadi WebP hanya melalui seed eksplisit.",
   "apps/web/lib/api.ts": "Transport HTTP terpusat, cookie/error/idempotency header, mutasi dan multipart upload.",
   "apps/web/lib/hooks.ts": "Satu pola resource loading/reload/socket/polling dan action busy/error untuk halaman web.",

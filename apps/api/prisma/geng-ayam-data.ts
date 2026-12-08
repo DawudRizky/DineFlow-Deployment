@@ -101,6 +101,9 @@ async function foundation(db: Database, password: string) {
           email: staff.email,
           role: staff.role,
           passwordHash,
+          createdAt: new Date(),
+          active: true,
+          activationPending: false,
         },
       });
       if (staff.both)

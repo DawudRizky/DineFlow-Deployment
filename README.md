@@ -105,6 +105,12 @@ pnpm dev
 
 `db:seed` hanya memasukkan data sintetis dengan perintah eksplisit; dinonaktifkan dalam mode production dan tidak mereset data yang sudah ada. Akun demo: `owner@dineflow.test`, `cashier@dineflow.test`, `kitchen@dineflow.test`, menggunakan DEMO_PASSWORD yang dipilih. Berisi 6 menu, 2 kategori, varian minuman, 3 meja. Gambar awal adalah ilustrasi SVG asli proyek, bukan foto produk.
 
+Seed menolak slug tanpa penanda kepemilikan dummy dan benturan email, termasuk
+untuk demo dasar. Dataset lama tanpa marker perlu ditinjau terlebih dahulu; seed
+tidak otomatis mengadopsi atau menandainya sebagai dummy. CLI seed hanya untuk
+fixture development/test dan tidak mengirim email aktivasi. Pembuatan akun
+produksi mengikuti dashboard superadmin; bootstrap owner lama dinonaktifkan.
+
 - Web: http://localhost:3000
 - Login staf: http://localhost:3000/staff/login
 - API readiness: http://localhost:3001/api/v1/health/ready
@@ -182,7 +188,7 @@ Lihat [testing](docs/testing.md) untuk cakupan aktual, hasil dan checklist manua
 | UPLOAD_DIR | Direktori persisten gambar; relatif terhadap working directory API |
 | DEMO_PASSWORD | Hanya perintah seed eksplisit |
 | TEST_DATABASE_URL | Override database integration, nama harus berakhiran `_test` |
-| OWNER_EMAIL / OWNER_PASSWORD / OUTLET_NAME / OUTLET_SLUG | Hanya bootstrap instalasi kosong |
+| PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_NAME / PLATFORM_ADMIN_PASSWORD / PLATFORM_ADMIN_TOTP_SECRET | Bootstrap superadmin sekali pakai; simpan privat di luar runtime API. Bootstrap owner lama dinonaktifkan. |
 
 Sesi staf/guest memakai token acak 256-bit yang disimpan dalam database dalam bentuk hash; tidak memerlukan signing secret. Staf berlaku 8 jam, akses guest 24 jam, kode masuk meja 12 jam. Credential guest yang sesinya ditutup hanya dapat membaca pesanan sendiri sampai expiry. QR token adalah locator publik yang bisa dirotasi, bukan bukti keberadaan di restoran.
 

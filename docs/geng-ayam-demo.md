@@ -4,6 +4,12 @@ Seed ini terpisah dari `rumah-rasa`, `uji-roti`, dan bisnis lain. Identitas meng
 
 ## Menjalankan seed
 
+Seed merupakan fixture development/test, terpisah dari pembuatan akun produksi.
+Akun dummy baru langsung aktif dan tidak mengantrekan email aktivasi; rerun tidak
+mengaktifkan ulang akun yang dinonaktifkan atau mengganti kata sandi. Superadmin
+dibuat melalui `platform-bootstrap.ts` yang memerlukan MFA, bukan oleh seed dummy.
+Bootstrap owner lama sudah dinonaktifkan sesuai kebijakan superadmin.
+
 Sesudah database development aktif dan migrasi diterapkan, jalankan dari root proyek:
 
 ```powershell

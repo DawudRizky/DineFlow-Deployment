@@ -103,6 +103,8 @@ node --env-file=.env --env-file=.env.platform.local apps/api/dist/apps/api/prism
 
 This rotates credentials, revokes every platform session and records host recovery.
 There is no public reset/bootstrap endpoint or tenant-to-platform promotion route.
+Legacy `bootstrap.ts` now exits with an explanatory error and performs no database
+writes. It cannot create a tenant owner outside the platform provisioning flow.
 There is no administrator deletion endpoint, preventing UI removal of the last
 administrator. Additional platform operators require a separately reviewed future
 workflow; the current UI creates tenant accounts, not platform administrators.

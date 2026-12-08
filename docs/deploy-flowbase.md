@@ -117,7 +117,7 @@ Pada instalasi baru, buka `/staff/register` dari domain HTTPS, daftarkan owner/b
 - **Laporan gabungan:** outlet/akun yang secara eksplisit diizinkan.
 - **Pengaturan:** kontak/identitas struk outlet; struk lama mempertahankan snapshot.
 
-Bootstrap CLI lama di `apps/api/prisma/bootstrap.ts` tetap tersedia pada database kosong dengan OWNER_EMAIL, OWNER_PASSWORD (16+), OUTLET_NAME dan OUTLET_SLUG dari environment sementara. Jalur ini merupakan setup POS lama dan menolak database yang sudah mempunyai pengguna; wizard Flowbase tersedia melalui pendaftaran web. Jangan gunakan bootstrap untuk reset password atau mengubah instalasi yang telah berjalan.
+Bootstrap owner lama di `apps/api/prisma/bootstrap.ts` sudah dinonaktifkan dan tidak membuat data. Jalankan bootstrap superadmin di `platform-bootstrap.ts` sesuai [panduan platform](superadmin-implementation.md), lalu buat akun owner melalui dashboard superadmin. Registrasi web publik ditutup. Seed dummy hanya untuk development/test dan tidak mengirim email aktivasi.
 
 Staf masuk melalui `/staff/login`, pelanggan melalui `/m/<slug-outlet>`. Pilih workspace yang benar sebelum mengunggah aset atau mengatur akses.
 
