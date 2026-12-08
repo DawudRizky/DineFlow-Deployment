@@ -16,6 +16,18 @@ Jika pnpm belum terpasang global, gunakan `npm exec --yes --package=pnpm@10.32.1
 
 Login: http://localhost:3000/staff/login.
 
+### Generate QR meja melalui aplikasi
+
+Buka **QR & Meja** (`/admin/tables`) setelah memilih outlet. Tombol
+**Generate QR semua meja** menyiapkan QR untuk seluruh meja aktif outlet tersebut.
+Setiap kartu menyediakan unduh PNG dan tautan menu meja; **Cetak semua QR**
+mencetak kartu dalam dua kolom tanpa navigasi aplikasi. **Lihat QR** tetap tersedia
+untuk satu meja dan **Lihat QR toko** untuk menu umum. Generator dimuat hanya saat
+dibutuhkan dan tidak mengirim request API tambahan. Hasil lama disembunyikan jika
+outlet, label atau token meja berubah. Gunakan domain atau alamat LAN saat membuka
+aplikasi sebelum generate agar QR bisa dipindai dari HP; localhost ditandai sebagai
+tautan pengujian lokal.
+
 | Email dummy | Peran / akses awal |
 |---|---|
 | owner@gengayam.test | Owner, kedua outlet, seluruh pengaturan |

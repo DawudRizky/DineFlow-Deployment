@@ -2155,3 +2155,13 @@ table a {
   .homepage-template .hero-illustration::before { width: 200px; height: 170px; }
   .homepage-template .menu-hero h1 { font-size: clamp(2rem, 9vw, 3rem); overflow-wrap: anywhere; }
 }
+
+.qr-sheet {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;}
+.qr-card {text-align:center;border:1px solid var(--line);padding:20px;break-inside:avoid;}
+.qr-card img {display:block;width:100%;max-width:280px;margin:12px auto;}
+@media print {
+.qr-batch .qr-local-note,.qr-card > a {display:none!important;}
+.qr-sheet {grid-template-columns:repeat(2,minmax(0,1fr));gap:8mm;}
+.qr-card {break-inside:avoid;padding:5mm;}
+.qr-card img {width:55mm;max-width:100%;}
+}
