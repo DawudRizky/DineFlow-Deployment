@@ -7,6 +7,7 @@ import {
   accountTypes,
   accountTypeLabel,
   moduleNames,
+  toggleBusinessModule,
   moduleLabels,
   money,
   type OnboardingView,
@@ -65,6 +66,7 @@ export default function Onboarding() {
             perangkat lain.
           </p>
         </div>
+        <Link className="button secondary" prefetch={false} href="/finance">Buka dashboard, atur nanti</Link>
       </div>
       <ErrorMessage
         message={resource.error || validation || (!review ? action.error : "")}
@@ -386,19 +388,7 @@ export default function Onboarding() {
                           type="checkbox"
                           checked={modules.includes(m)}
                           onChange={(e) =>
-                            setModules((current) =>
-                              e.target.checked
-                                ? [
-                                    ...new Set([
-                                      ...current,
-                                      ...(m !== "POS" ? ["POS" as const] : []),
-                                      m,
-                                    ]),
-                                  ]
-                                : m === "POS"
-                                  ? []
-                                  : current.filter((v) => v !== m),
-                            )
+                            setModules(current => toggleBusinessModule(current, m, e.target.checked))
                           }
                         />
                         {moduleLabels[m]}

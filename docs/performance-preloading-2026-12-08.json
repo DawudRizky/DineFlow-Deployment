@@ -1,0 +1,371 @@
+{
+  "conditions": "2026-12-08; installed headless Chrome; Windows; 1440x1000; production web; localhost API/Postgres; no throttling; three fresh contexts per version",
+  "before": [
+    {
+      "run": 0,
+      "initialRequests": 84,
+      "totalRequests": 129,
+      "navigationMs": 72,
+      "lcp": 592,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 17.949
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 24.432
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 19.182
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 45.544
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 69.805
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 17.869
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 2080.795
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 47.378
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 50.492
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 21.115000000000002
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 25.791999999999998
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 24.69
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 47.49
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 18.6
+        }
+      ]
+    },
+    {
+      "run": 1,
+      "initialRequests": 88,
+      "totalRequests": 132,
+      "navigationMs": 82,
+      "lcp": 232,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 16.46
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 25.274
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 14.961
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 28.676000000000002
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 46.457
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 66.002
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 14.46
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 21.721999999999998
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 27.833000000000002
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 38.486
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 19.371000000000002
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 30.755
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 46.791000000000004
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 16.64
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 31.281
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "initialRequests": 88,
+      "totalRequests": 132,
+      "navigationMs": 59,
+      "lcp": 256,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 16.689
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 23.819000000000003
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 21.995
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 26.046
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 47.265
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 62.482
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 13.306
+        },
+        {
+          "path": "/api/v1/finance/categories",
+          "ms": 17.569
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 30.201999999999998
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 36.82
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 23.697
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 26.908
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 38.004
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 17.765
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "run": 0,
+      "initialRequests": 36,
+      "totalRequests": 53,
+      "navigationMs": 59,
+      "lcp": 568,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 18.206
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 18.750999999999998
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 34.181
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 119.119
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 33.707
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 12.781
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 20.242
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 108.65899999999999
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 11.526000000000002
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 17.49
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 109.70700000000001
+        }
+      ]
+    },
+    {
+      "run": 1,
+      "initialRequests": 36,
+      "totalRequests": 53,
+      "navigationMs": 32,
+      "lcp": 204,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 14.295
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 16.289
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 38.666
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 124.47300000000001
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 18.551
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 12.346
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 16.898
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 107.62
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 12.713000000000001
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 19.701999999999998
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 112.439
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "initialRequests": 36,
+      "totalRequests": 53,
+      "navigationMs": 33,
+      "lcp": 204,
+      "interactions": [],
+      "api": [
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 14.271
+        },
+        {
+          "path": "/api/v1/workspaces",
+          "ms": 17.221
+        },
+        {
+          "path": "/api/v1/finance/transactions",
+          "ms": 25.728
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 49.454
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 17.815
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 12.979
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 17.584
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 109.746
+        },
+        {
+          "path": "/api/v1/auth/me",
+          "ms": 12.023
+        },
+        {
+          "path": "/api/v1/finance/payment-accounts",
+          "ms": 20.532999999999998
+        },
+        {
+          "path": "/api/v1/finance/summary",
+          "ms": 34.316
+        }
+      ]
+    }
+  ]
+}

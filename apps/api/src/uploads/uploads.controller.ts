@@ -1,5 +1,5 @@
 import { audit } from "../core/commands";
-import { uploadDirectory } from "../core/storage";
+import { PublicAssetStorage, scopedPublicAssetKey } from "../core/asset-storage";
 import {
   imageUploadPolicy,
   staffPermissions,
@@ -16,9 +16,6 @@ import {
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type {} from "multer";
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import sharp from "sharp";
 import { Identity, Roles, Staff, StaffGuard } from "../auth/auth";
 import { Database } from "../core/database";
@@ -26,7 +23,7 @@ import { Database } from "../core/database";
 @UseGuards(StaffGuard)
 @Roles(...staffPermissions.admin)
 export class UploadsController {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly storage: PublicAssetStorage) {}
   @Post()
   @UseInterceptors(
     FileInterceptor(imageUploadPolicy.field, {
@@ -38,7 +35,7 @@ export class UploadsController {
     @Staff() user: Identity,
   ) {
     if (!file) throw new BadRequestException("Pilih gambar");
-    const key = `${randomUUID()}.webp`;
+    const key = scopedPublicAssetKey(user.organizationId!, user.outletId);
     let output: Buffer;
     try {
       const image = sharp(file.buffer, {
@@ -61,9 +58,7 @@ export class UploadsController {
         `Gambar harus ${imageFormatLabels.join(", ")} valid (maks ${imagePixelLabel})`,
       );
     }
-    const dir = uploadDirectory();
-    await mkdir(dir, { recursive: true });
-    await writeFile(resolve(dir, key), output);
+    await this.storage.put(key, output);
     await audit(this.db, user.outletId, user.id, "image.upload", key);
     return { key };
   }

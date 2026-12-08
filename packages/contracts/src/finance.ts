@@ -2,20 +2,26 @@ import { z } from "zod";
 import { paymentMethods, type PaymentMethod } from "./payments";
 export const platformName =
   process.env.NEXT_PUBLIC_PLATFORM_NAME?.trim() || "Flowbase";
-export const moduleNames = ["POS", "QR_ORDERING", "TABLES", "KITCHEN"] as const;
+export const moduleNames = ["POS", "QR_ORDERING", "TABLES", "KITCHEN", "STOREFRONT"] as const;
 export type BusinessModule = (typeof moduleNames)[number];
 export const moduleLabels: Record<BusinessModule, string> = {
   POS: "Kasir / POS",
   QR_ORDERING: "Pemesanan QR",
   TABLES: "Meja",
   KITCHEN: "Dapur",
+  STOREFRONT: "Katalog & homepage publik",
 };
 export const moduleConfigSchema = z
   .array(z.enum(moduleNames))
   .refine(
-    (v) => !v.some((m) => m !== "POS") || v.includes("POS"),
+    (v) => !v.some((m) => ["QR_ORDERING", "TABLES", "KITCHEN"].includes(m)) || v.includes("POS"),
     "Modul operasional memerlukan POS",
   );
+export function toggleBusinessModule(current: BusinessModule[], module: BusinessModule, enabled: boolean): BusinessModule[] {
+  if (!enabled) return module === "POS" ? current.filter(m => m === "STOREFRONT") : current.filter(m => m !== module);
+  const dependencies: BusinessModule[] = module === "POS" || module === "STOREFRONT" ? [] : ["POS"];
+  return [...new Set([...current, ...dependencies, module])];
+}
 export const financeRoles = ["OWNER", "MANAGER", "FINANCE", "VIEWER"] as const;
 export const financeWriters = ["OWNER", "MANAGER", "FINANCE"] as const;
 export const brandingSchema = z

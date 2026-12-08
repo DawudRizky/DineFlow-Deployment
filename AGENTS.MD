@@ -1102,6 +1102,8 @@ Revoking membership must also revoke access to APIs, protected files, cached dat
 
 # 19. CUSTOMIZATION AND WHITE-LABEL EXPERIENCE
 
+Current implementation boundaries: follow [product simplification and homepage design](docs/product-simplification.md). Finance is core; Sales and Storefront are optional. Reuse shared module toggles, section schemas/renderer, branding, products and storage. Public storefronts may read only published configuration; draft/publish/reset/restore require current owner authorization, tenant-safe references, optimistic concurrency and atomic audit. Do not add arbitrary HTML/CSS/JavaScript, duplicate branding/product stores, or advanced dashboard/website-builder engines.
+
 The platform must support business-specific branding without maintaining separate codebases.
 
 Allow each business to configure:
@@ -1446,6 +1448,8 @@ Prefer:
 
 Avoid introducing Redis, Kubernetes, Kafka, Elasticsearch, or additional distributed infrastructure without a demonstrated requirement.
 
+Follow the [agreed asset-storage direction](docs/assets.md#agreed-storage-direction-2026-12-08) and [Silo guide](docs/silo-storage.md): the user selected self-hosted PGSTY Silo via configurable standard S3 access for public images. Reuse PublicAssetStorage; preserve compression, scoped ownership, immutable keys, compatible URLs and checksum-verified migration. Private financial evidence remains in PostgreSQL behind authorization. Keep root credentials out of the API, buckets private, ports restricted and encrypted backups offsite. Never remove source copies before recovery verification.
+
 Do not create persistent realtime connections for features that do not require them.
 
 Use realtime updates selectively for:
@@ -1456,6 +1460,20 @@ Use realtime updates selectively for:
 - Relevant dashboard invalidation events
 
 Measure performance before introducing complex optimization.
+
+## Selective preloading and protected cache policy
+
+Follow [the loading architecture](docs/selective-preloading.md) for implementation details, current budgets, security trade-offs and reproducible measurements.
+
+- Inspect existing navigation, transport, hooks, loading states and request patterns before optimizing. Reuse `apps/web/lib/api.ts`, `useResource`, the shared live-resource coordinator and intent links; do not create parallel fetch/cache/polling implementations or add dependencies without a measured need. Apply DRY, KISS and separation of concerns.
+- Load identity and essential visible data first. Fetch only data the current screen needs. Prefetch only a small, authorized set of frequent routes and matching data on deliberate navigation intent; never preload every route, report, export or outlet.
+- Keep speculation bounded by delay, cooldown and concurrency limits. Skip speculative work on hidden, offline, slow or Save-Data connections. Share realtime connections and fallback polling, coalesce updates and pause hidden-tab refreshes; avoid overlapping background cycles.
+- Keep protected caches in bounded document memory with explicit expiration and request deduplication. Preserve protected HTTP `no-store`; never persist sensitive response caches in browser storage. Do not retain evidence, exports, invitation links or tokens in the response cache.
+- Isolate cached data by authenticated user, organization, outlet, effective permissions and assigned account scope. Clear cached data and visible sensitive snapshots on context changes, logout and session invalidation, including other tabs. Reject late responses from previous scopes; client caching must never replace server authorization.
+- Invalidate affected reads after writes. Preserve unsaved forms, open dialogs and existing business logic during ordinary refreshes; superseded reads must not surface as failures or erase newer state. Unattached asset uploads must not reset business drafts.
+- Lazy-load non-critical components and substantial modules where useful; retain eager loading for essential small controls. Use accessible skeletons and local loading boundaries so unrelated interface regions remain usable.
+- Compare before/after LCP, interaction timing/INP, network/API request counts and API response times under comparable conditions. Record sample size, build mode, workloads and limitations. Do not claim optimal efficiency, reduced server load or improved field INP from insufficient local samples; missing timing entries are not zero latency.
+- Verify cache isolation, expiry, deduplication, late-response rejection, outlet switching, logout and permission restrictions alongside affected business workflows. Run relevant quality checks and document measured results and remaining risks in the linked architecture document.
 
 Provide:
 
@@ -2410,6 +2428,8 @@ Avoid abstractions that introduce:
 Measure performance before adding complex optimizations.
 
 Never cache authorization or tenant-sensitive data without appropriate scope and invalidation.
+
+Apply the selective preloading and protected cache policy in section 24; keep detailed implementation budgets and measurement evidence in the linked architecture document rather than duplicating them here.
 
 Prioritize efficient operation on the existing VPS infrastructure.
 

@@ -27,6 +27,9 @@ jobs:
       - run: node -e "require('fs').appendFileSync('.env', '\nLINK_TOKEN_KEY='+require('crypto').randomBytes(32).toString('hex')+'\n')"
       - run: pnpm audit:runtime
       - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed
+      - run: pnpm db:demo:geng-ayam
+        env:
+          DEMO_PASSWORD: GengAyam-demo-2026!
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: PGPASSWORD=local-development-only createdb -h localhost -p 55439 -U dineflow dineflow_test
       - run: DATABASE_URL="$TEST_DATABASE_URL" node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma

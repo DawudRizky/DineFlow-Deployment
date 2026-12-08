@@ -19,6 +19,16 @@ model Organization {
  currency String @default("IDR")
  modules String[] @default(["POS","QR_ORDERING","TABLES","KITCHEN"])
  outlets Outlet[]
+ homepage Homepage?
+}
+model Homepage {
+ organizationId String @id @db.Uuid
+ organization Organization @relation(fields:[organizationId],references:[id])
+ draft Json
+ published Json?
+ previous Json?
+ revision Int @default(0)
+ publishedRevision Int @default(0)
 }
 model Outlet {
  id String @id @default(uuid()) @db.Uuid
@@ -181,6 +191,8 @@ model Order {
  ticket Ticket?
  correctionTicket CorrectionTicket?
  @@index([outletId,createdAt])
+ @@index([guestId,createdAt])
+ @@index([outletId,status,createdAt])
  @@index([sessionId])
 }
 model OrderLine {
@@ -297,6 +309,7 @@ model Membership {
  accountScope String @default("ALL")
  accountIds String[] @default([])
  accessRevision Int @default(0)
+ dashboardLayout Json?
  @@unique([userId,outletId])
  @@index([outletId,active])
 }

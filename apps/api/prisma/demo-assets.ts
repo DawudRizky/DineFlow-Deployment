@@ -1,7 +1,7 @@
 import { type DemoMenuKey } from "./demo-menu";
-import { uploadDirectory } from "../src/core/storage";
+import { PublicAssetStorage } from "../src/core/asset-storage";
 // Original vector illustrations generated only by the explicit development seed.
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import sharp from "sharp";
 const frame = (body: string) =>
@@ -30,20 +30,23 @@ export async function seedAssets() {
     coffee: cup(false),
     matcha: cup(true),
   };
-  const dir = uploadDirectory();
-  await mkdir(dir, { recursive: true });
-  const keys = {} as Record<DemoMenuKey, string>;
-  let index = 0;
-  for (const [name, svg] of Object.entries(illustrations)) {
-    const key = `demo-${++index}.webp`;
-    await writeFile(
-      resolve(dir, key),
-      await sharp(Buffer.from(svg))
-        .resize(640, 480)
-        .webp({ quality: 90 })
-        .toBuffer(),
-    );
-    keys[name as DemoMenuKey] = key;
+  const storage = new PublicAssetStorage();
+  try {
+    const keys = {} as Record<DemoMenuKey, string>;
+    let index = 0;
+    for (const [name, svg] of Object.entries(illustrations)) {
+      const key = `demo-${++index}.webp`;
+      await storage.put(
+        key,
+        await sharp(Buffer.from(svg))
+          .resize(640, 480)
+          .webp({ quality: 90 })
+          .toBuffer(),
+      );
+      keys[name as DemoMenuKey] = key;
+    }
+    return keys;
+  } finally {
+    storage.close();
   }
-  return keys;
 }

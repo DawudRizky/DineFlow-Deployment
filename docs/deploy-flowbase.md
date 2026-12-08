@@ -223,3 +223,7 @@ Rollback aplikasi memilih image/tag lama yang kompatibel lalu menjalankan `dcpro
 | Cabang tidak ada di laporan | Organisasi aktif dan finance.read pada cabang; ekspor butuh report.export di semua cabang terpilih |
 
 Pantau readiness, restart count, kapasitas database/gambar/backup, outbox dan hasil backup. Hindari credential, cookie, token, body/bukti pelanggan pada log. Log container sudah dirotasi. Printer fisik, operator, off-site recovery dan kapasitas server nyata masih memerlukan penerimaan operasional; hasil lokal/batas benchmark ada di [readiness report](flowbase-production-readiness.md).
+
+### Optional self-hosted asset storage
+
+Public images support PGSTY Silo via the standard S3 API. Follow [the storage guide](silo-storage.md) for setup, compression, migration and backups. Private financial evidence stays in PostgreSQL.

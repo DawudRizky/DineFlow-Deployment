@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "storage:migrate": "tsx --env-file=../../.env prisma/storage-assets.ts migrate",
+    "storage:export": "tsx --env-file=../../.env prisma/storage-assets.ts export",
     "dev": "pnpm build && concurrently -n compile,server \"tsc --watch --preserveWatchOutput\" \"node --watch --env-file=../../.env dist/apps/api/src/main.js\"",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/apps/api/src/main.js",
@@ -15,6 +17,7 @@
     "mail:verify": "tsx --env-file=../../.env prisma/verify-mail.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1186.0",
     "@dineflow/contracts": "workspace:*",
     "@nestjs/common": "^11.1.9",
     "@nestjs/core": "^11.1.9",

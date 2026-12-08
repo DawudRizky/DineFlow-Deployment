@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import sharp from "sharp";
-import { uploadDirectory } from "../src/core/storage";
+import { PublicAssetStorage } from "../src/core/asset-storage";
 const escape = (text: string) =>
   text
     .replaceAll("&", "&amp;")
@@ -21,14 +19,11 @@ export async function gengAyamAsset(
   const buffer = await sharp(Buffer.from(svg)).webp({ quality: 90 }).toBuffer();
   const digest = createHash("sha256").update(buffer).digest("hex");
   const key = `geng-ayam-demo-${organizationId}-${outletId}-${digest}.webp`;
-  const dir = uploadDirectory();
-  await mkdir(dir, { recursive: true });
+  const storage = new PublicAssetStorage();
   try {
-    await writeFile(resolve(dir, key), buffer, { flag: "wx" });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    if (!(await readFile(resolve(dir, key))).equals(buffer))
-      throw new Error("Existing demo asset differs; no file overwritten");
+    await storage.put(key, buffer);
+  } finally {
+    storage.close();
   }
   return key;
 }

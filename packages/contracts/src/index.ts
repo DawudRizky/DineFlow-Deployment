@@ -17,3 +17,4 @@ export * from "./access";
 export * from "./permissions";
 export * from "./refunds";
 export * from "./reports";
+export * from "./homepage";

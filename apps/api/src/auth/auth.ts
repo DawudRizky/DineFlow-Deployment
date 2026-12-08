@@ -7,6 +7,9 @@ import {
   sessionLifetimes,
   effectiveAccess,
   hasPermission,
+  storefrontEnabled,
+  dashboardLayoutSchema,
+  defaultDashboardLayout,
   type Permission,
 } from "@dineflow/contracts";
 import {
@@ -71,19 +74,12 @@ export class AuthService {
       name: s.user.name,
       role: membership.role as Role,
       ...effectiveAccess(membership),
+      dashboardLayout: dashboardLayoutSchema.parse(membership.dashboardLayout ?? defaultDashboardLayout()),
       outletId: membership.outletId,
       organizationId: membership.outlet.organizationId,
       outletName: membership.outlet.name,
       organization: membership.outlet.organization as Identity["organization"],
     };
-  }
-  async organization(outletId: string) {
-    return (
-      await this.db.outlet.findUniqueOrThrow({
-        where: { id: outletId },
-        include: { organization: true },
-      })
-    ).organization;
   }
   publicUser(user: User): Identity {
     return {
@@ -227,7 +223,7 @@ export class StaffGuard implements CanActivate {
     );
     if (permission && !hasPermission(identity, permission))
       throw new ForbiddenException("Izin tindakan ini tidak tersedia");
-    const organization = await this.auth.organization(identity.outletId);
+    const organization = identity.organization!;
     const path = req.path.replace(/^\/api\/v1/, "");
     let required: string | undefined;
     if (path.startsWith("/kitchen")) required = "KITCHEN";
@@ -239,9 +235,9 @@ export class StaffGuard implements CanActivate {
       path.startsWith("/admin/menu") ||
       path.startsWith("/admin/categories")
     )
-      required = "POS";
+      required = storefrontEnabled(organization.modules) ? undefined : "POS";
     else if (path.startsWith("/admin/tables")) required = "TABLES";
-    if (required && !organization.modules.includes(required))
+    if (required && !organization.modules.some(m => m === required))
       throw new ForbiddenException("Modul tidak aktif untuk bisnis ini");
     req.identity = identity;
     return true;

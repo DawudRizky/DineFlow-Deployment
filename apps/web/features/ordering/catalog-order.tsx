@@ -1,8 +1,8 @@
 "use client";
-import { menuImageUrl } from "../../lib/assets";
 import { money, type MenuItem } from "@dineflow/contracts";
-import { Leaf, Plus, Search, ShoppingBag } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 import { useState } from "react";
+import { ProductCard } from "./product-card";
 import { CartTray } from "./cart-tray";
 import { useOrderCart, type OrderCartOptions } from "./use-order-cart";
 import { VariantDialog } from "./variant-dialog";
@@ -71,43 +71,7 @@ export function CatalogOrder(props: OrderCartOptions) {
                 i.name.toLowerCase().includes(search.toLowerCase()),
             )
             .map((item) => (
-              <article
-                className={`product ${!item.available ? "sold-out" : ""}`}
-                key={item.id}
-              >
-                <div className="product-image">
-                  <img alt={item.name} src={menuImageUrl(item.imageKey)} />
-                  {!item.available ? (
-                    <span className="product-tag">Habis hari ini</span>
-                  ) : item.groups.length > 0 ? (
-                    <span className="product-tag">
-                      <Leaf size={12} /> Bisa disesuaikan
-                    </span>
-                  ) : null}
-                </div>
-                <div className="product-info">
-                  <h3>{item.name}</h3>
-                  <p>{item.description}</p>
-                  {item.labels.length > 0 && (
-                    <div className="product-labels">
-                      {item.labels.map((label) => (
-                        <span key={label}>{label}</span>
-                      ))}
-                    </div>
-                  )}
-                  <div>
-                    <strong>{money(item.price)}</strong>
-                    <button
-                      className="add-button"
-                      aria-label={`Tambah ${item.name}`}
-                      disabled={!item.available || controller.busy}
-                      onClick={() => open(item)}
-                    >
-                      <Plus size={19} />
-                    </button>
-                  </div>
-                </div>
-              </article>
+              <ProductCard key={item.id} item={item} busy={controller.busy} onAdd={() => open(item)} />
             ))}
         </div>
         {catalog.items.length === 0 && (

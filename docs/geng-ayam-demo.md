@@ -64,3 +64,7 @@ Pada development, gunakan **path absolut yang sama** untuk UPLOAD_DIR pada serve
 Private object storage seperti S3 dapat ditambahkan saat kebutuhan berkembang, dengan prefix bisnis/outlet, private bucket untuk bukti, dan download berizin. Itu adalah opsi pengembangan berikutnya; aplikasi saat ini memakai volume lokal plus database, bukan integrasi S3 yang sudah aktif.
 
 Verifikasi sesi ini: seed dijalankan pada database development, login owner/Viewer serta total laporan dan pengiriman file logo diperiksa melalui browser/API. Pengujian integrasi pada database kosong `dineflow_geng_ayam_test` memverifikasi 13 jurnal, saldo, refund, bukti PNG, pembatasan Viewer/kasir, kredensial yang tidak direset dan penolakan mode production. Typecheck dan lint dijalankan; tampilan storefront dan laporan gabungan diperiksa dari screenshot `test-results/geng-ayam-store.png` dan `test-results/geng-ayam-consolidated.png`.
+
+### Optional self-hosted asset storage
+
+Public images support PGSTY Silo via the standard S3 API. Follow [the storage guide](silo-storage.md) for setup, compression, migration and backups. Private financial evidence stays in PostgreSQL.

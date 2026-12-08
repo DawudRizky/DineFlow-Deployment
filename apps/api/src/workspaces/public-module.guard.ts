@@ -8,6 +8,7 @@ import type { Request } from "express";
 import { Database } from "../core/database";
 import { hash } from "../core/commands";
 import { authCookies } from "../auth/identity-policy";
+import { storefrontEnabled } from "@dineflow/contracts";
 @Injectable()
 export class PublicModuleGuard implements CanActivate {
   constructor(private readonly db: Database) {}
@@ -44,8 +45,9 @@ export class PublicModuleGuard implements CanActivate {
       include: { organization: true },
     });
     const modules = outlet.organization.modules;
+    const catalogOnly = req.method === "GET" && req.path.endsWith("/menu") && !req.path.includes("/tables/");
     if (
-      !modules.includes("QR_ORDERING") ||
+      !(catalogOnly ? storefrontEnabled(modules) : modules.includes("QR_ORDERING")) ||
       ((req.path.includes("/tables/") || req.path.endsWith("/sessions/join")) &&
         !modules.includes("TABLES"))
     )

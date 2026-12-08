@@ -16,15 +16,19 @@ import {
   roles,
   z,
   accessSettingsSchema,
+  dashboardLayoutSchema,
 } from "@dineflow/contracts";
 import type { Request } from "express";
-import { Identity, Roles, Staff, StaffGuard } from "../auth/auth";
+import { Identity, Roles, Requires, Staff, StaffGuard } from "../auth/auth";
 import { parse } from "../core/http";
 import { WorkspacesService } from "./workspaces.service";
 @Controller("workspaces")
 @UseGuards(StaffGuard)
 export class WorkspacesController {
   constructor(private readonly workspaces: WorkspacesService) {}
+  @Patch("dashboard") @Requires("finance.read") saveDashboard(@Staff() u: Identity, @Body() body: unknown) {
+    return this.workspaces.saveDashboard(u, parse(dashboardLayoutSchema, body));
+  }
   @Get("access") @Roles("OWNER") access(@Staff() u: Identity) {
     return this.workspaces.access(u);
   }

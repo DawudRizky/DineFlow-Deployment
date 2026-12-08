@@ -2,13 +2,13 @@ import { OrderStatusView } from "../../../../../features/ordering/order-status";
 export default async function Status({
   params,
 }: {
-  params: Promise<{ token: string }>;
+  params: Promise<{ slug: string; token: string }>;
 }) {
-  const { token } = await params;
+  const { slug, token } = await params;
   return (
     <main className="status-page">
       <h1>Dari dapur ke mejamu.</h1>
-      <OrderStatusView token={token} />
+      <OrderStatusView token={token} menuHref={`/m/${encodeURIComponent(slug)}`} />
     </main>
   );
 }

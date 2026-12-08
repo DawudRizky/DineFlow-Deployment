@@ -3,11 +3,14 @@ import {
   brandingSchema,
   moduleLabels,
   moduleNames,
+  toggleBusinessModule,
   roles,
+  storefrontEnabled,
   type Branding,
   type StaffIdentity,
 } from "@dineflow/contracts";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { InvitationManager } from "../../features/workspaces/invitation-manager";
 import { MemberAccess } from "../../features/workspaces/member-access";
 import { StaffShell } from "../../components/staff-shell";
@@ -154,17 +157,7 @@ export default function Page() {
                         onChange={(e) =>
                           setDraft({
                             ...draft,
-                            modules: e.target.checked
-                              ? [
-                                  ...new Set([
-                                    ...draft.modules,
-                                    ...(m !== "POS" ? ["POS" as const] : []),
-                                    m,
-                                  ]),
-                                ]
-                              : m === "POS"
-                                ? []
-                                : draft.modules.filter((v) => v !== m),
+                            modules: toggleBusinessModule(draft.modules, m, e.target.checked),
                           })
                         }
                       />
@@ -177,6 +170,13 @@ export default function Page() {
                 </button>
               </form>
             </section>
+            <section className="panel"><h2>Pengaturan terkait</h2><div className="actions">
+              <Link className="button secondary" prefetch={false} href="/onboarding">Panduan setup</Link>
+              {storefrontEnabled(user.data.organization?.modules ?? []) && <Link className="button secondary" prefetch={false} href="/storefront">Homepage toko</Link>}
+              <Link className="button secondary" prefetch={false} href="/admin/staff">Akun staf lanjutan</Link>
+              {user.data.organization?.modules.includes("POS") && <Link className="button secondary" prefetch={false} href="/admin/settings">Struk, pajak & pembayaran</Link>}
+              {user.data.organization?.modules.includes("TABLES") && <Link className="button secondary" prefetch={false} href="/admin/tables">Kelola QR & meja</Link>}
+            </div></section>
             <section
               className="panel branding-preview"
               style={{ borderTop: `6px solid ${draft.primaryColor}` }}

@@ -82,7 +82,7 @@ test("store QR orders without a table or code and closes on paid handover", asyn
     await expect(
       guest.getByRole("button", { name: "Mulai pesan", exact: true }),
     ).toHaveCount(0);
-    type CreatedOrder = { id: string; sessionId: string; status: string };
+    type CreatedOrder = { id: string; sessionId: string; status: string; number: string };
     let committed!: (order: CreatedOrder) => void;
     const committedOrder = new Promise<CreatedOrder>((resolve) => {
       committed = resolve;
@@ -115,6 +115,10 @@ test("store QR orders without a table or code and closes on paid handover", asyn
     expect((await (await retried).json()).id).toBe(order.id);
     const own = await (await guest.request.get("/api/v1/public/orders")).json();
     expect(own).toHaveLength(1);
+    await guest.getByRole("link", { name: "Pesananku", exact: true }).click();
+    await expect(guest.getByRole("heading", { name: order.number, exact: true })).toBeVisible();
+    await expect(guest.getByRole("status", { name: "Memuat data" })).toHaveCount(0);
+    await guest.goto(`/m/${catalog.outlet.slug}`);
     const after = await (await page.request.get("/api/v1/pos/tables")).json();
     expect(after.map((table: { id: string }) => table.id).sort()).toEqual(
       before.map((table: { id: string }) => table.id).sort(),

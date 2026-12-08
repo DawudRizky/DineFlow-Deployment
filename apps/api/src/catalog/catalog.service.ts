@@ -2,9 +2,10 @@ import { receiptSettingsSchema } from "@dineflow/contracts";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Database } from "../core/database";
 import { menuDetails } from "./catalog.queries";
+import { HomepageService } from "../storefront/homepage.service";
 @Injectable()
 export class CatalogService {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly homepage: HomepageService) {}
   async get(outletId: string) {
     const outlet = await this.db.outlet.findUnique({ where: { id: outletId } });
     if (!outlet) throw new NotFoundException("Outlet tidak ditemukan");
@@ -21,19 +22,19 @@ export class CatalogService {
     ]);
     return { outlet, categories, items };
   }
-  async publicCatalog(slug: string) {
+  async publicCatalog(slug: string | { id: string }) {
     const outlet = await this.db.outlet.findUnique({
-      where: { slug },
-      select: { id: true },
+      where: typeof slug === "string" ? { slug } : slug,
+      include: { organization: true },
     });
     if (!outlet) throw new NotFoundException("Toko tidak ditemukan");
-    const catalog = await this.get(outlet.id);
-    const organization = (
-      await this.db.outlet.findUniqueOrThrow({
-        where: { id: outlet.id },
-        include: { organization: true },
-      })
-    ).organization;
+    const { organization, ...outletFields } = outlet;
+    const [activeCategories, items, homepage] = await Promise.all([
+      this.db.category.findMany({ where: { outletId: outlet.id, active: true }, orderBy: { sortOrder: "asc" } }),
+      this.db.menuItem.findMany({ where: { outletId: outlet.id, archived: false, category: { active: true } }, include: menuDetails, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+      this.homepage.published(organization.id),
+    ]);
+    const catalog = { outlet: outletFields, categories: activeCategories, items };
     const {
       name,
       tagline,
@@ -68,6 +69,10 @@ export class CatalogService {
     const categories = catalog.categories.filter((category) => category.active);
     return {
       ...catalog,
+      homepage: { ...homepage, sections: homepage.sections.map(section => ({
+        ...section, productIds: section.productIds.filter(id => items.some(item => item.id === id)),
+      })) },
+      orderingEnabled: organization.modules.includes("QR_ORDERING"),
       outlet: publicOutlet,
       tables,
       categories,

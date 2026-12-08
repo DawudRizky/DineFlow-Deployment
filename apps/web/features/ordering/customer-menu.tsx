@@ -1,15 +1,16 @@
 "use client";
 import {
-  platformName,
   joinCodePolicy,
   locationLabel,
   Catalog,
 } from "@dineflow/contracts";
-import { MapPin, ReceiptText, Sparkles, Store } from "lucide-react";
+import { MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ErrorMessage, Field, Loading } from "../../components/ui";
-import { CatalogOrder } from "./catalog-order";
+import dynamic from "next/dynamic";
+const CatalogOrder = dynamic(() => import("./catalog-order").then(m => m.CatalogOrder), { loading: Loading });
+import { HomepageRenderer } from "../storefront/homepage-renderer";
 import {
   customerMenuPath,
   joinCustomerTarget,
@@ -59,29 +60,8 @@ export function CustomerMenu({
       className={`guest theme-${c.outlet.theme}`}
       style={{ borderTop: `5px solid ${c.outlet.primaryColor || "#245c48"}` }}
     >
-      <header className="guest-header">
-        <Link href="/" className="brand">
-          {c.outlet.logoKey ? (
-            <img
-              className="outlet-logo"
-              src={`/uploads/${c.outlet.logoKey}`}
-              alt=""
-            />
-          ) : (
-            <Store size={24} />
-          )}
-          {c.outlet.name}
-          <span className="brand-dot">●</span>
-        </Link>
-        <div>
-          <Link href={`/m/${slug}/orders`}>
-            <ReceiptText size={17} /> Pesananku
-          </Link>
-          <span className="table-chip">
-            <MapPin size={16} /> {locationLabel(table)}
-          </span>
-        </div>
-      </header>
+      <HomepageRenderer config={c.homepage} catalog={c} headerExtra={c.orderingEnabled !== false && <span className="table-chip"><MapPin size={16} /> {locationLabel(table)}</span>}
+        catalogSlot={c.orderingEnabled !== false ? <>
       <section className="join-banner fulfillment-picker">
         <div>
           <strong>Pilih cara menerima pesanan</strong>
@@ -114,29 +94,6 @@ export function CustomerMenu({
             </select>
           </Field>
         )}
-      </section>
-      <section className="menu-hero">
-        <div>
-          <span className="eyebrow">
-            <span className="tiny-line" />{" "}
-            {c.outlet.tagline || "SELAMAT DATANG"}
-          </span>
-          <h1>{c.outlet.name}</h1>
-          <p>
-            {c.outlet.description || "Temukan pilihan produk dan layanan kami."}
-          </p>
-          <span className="hero-note">
-            <Sparkles size={15} />{" "}
-            {c.outlet.tagline || "Pilihan untuk kebutuhan Anda"}
-          </span>
-        </div>
-        <div className="hero-illustration">
-          {c.outlet.coverKey ? (
-            <img src={`/uploads/${c.outlet.coverKey}`} alt={c.outlet.name} />
-          ) : (
-            <Store size={96} aria-hidden="true" />
-          )}
-        </div>
       </section>
       {contextReady && c.sessionStatus === "BILLING" && (
         <p className="success">
@@ -211,10 +168,7 @@ export function CustomerMenu({
         }}
         onOrdered={(o) => setOrderToken(o.publicToken)}
       />
-      <footer className="guest-footer">
-        <span className="brand">{platformName}</span>
-        <span>{c.outlet.tagline || c.outlet.name}</span>
-      </footer>
+        </> : undefined} />
     </main>
   );
 }

@@ -1,4 +1,8 @@
 import { RecoveryService } from "./auth/recovery.service";
+import { PublicAssetStorage } from "./core/asset-storage";
+import { PublicAssetsController } from "./uploads/public-assets.controller";
+import { HomepageService } from "./storefront/homepage.service";
+import { HomepageController } from "./storefront/homepage.controller";
 import { InvitationsService } from "./workspaces/invitations.service";
 import {
   InvitationsController,
@@ -35,13 +39,13 @@ import { TablesService } from "./tables/tables.service";
 import { UploadsController } from "./uploads/uploads.controller";
 @Global()
 @Module({
-  providers: [Database, Commands, AuthService, StaffGuard],
-  exports: [Database, Commands, AuthService, StaffGuard],
+  providers: [Database, Commands, AuthService, StaffGuard, { provide: PublicAssetStorage, useFactory: () => new PublicAssetStorage() }],
+  exports: [Database, Commands, AuthService, StaffGuard, PublicAssetStorage],
 })
 class CoreModule {}
 @Module({
-  providers: [CatalogService, TablesService],
-  exports: [CatalogService, TablesService],
+  providers: [CatalogService, TablesService, HomepageService],
+  exports: [CatalogService, TablesService, HomepageService],
 })
 class CatalogTablesModule {}
 @Module({
@@ -52,18 +56,21 @@ class CatalogTablesModule {}
 class OrdersModule {}
 @Controller("health")
 class HealthController {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly storage: PublicAssetStorage) {}
   @Get("live") live() {
     return { status: "ok" };
   }
   @Get("ready") async ready() {
     await this.db.$queryRaw`SELECT 1`;
+    await this.storage.ready();
     return { status: "ok" };
   }
 }
 @Module({
   imports: [CoreModule, CatalogTablesModule, OrdersModule],
   controllers: [
+    PublicAssetsController,
+    HomepageController,
     OnboardingController,
     InvitationsController,
     InvitationAcceptanceController,

@@ -6,8 +6,10 @@ import {
   z,
   accessSettingsSchema,
   effectiveAccess,
+  type DashboardLayout,
 } from "@dineflow/contracts";
 import { requireOutletOwner } from "./owner-access";
+import { requireBusinessImages } from "../uploads/image-ownership";
 import { validateAccessSettings } from "./access-settings";
 import type { Prisma } from "@prisma/client";
 import { Database } from "../core/database";
@@ -21,6 +23,10 @@ export class WorkspacesService {
     private readonly db: Database,
     private readonly commands: Commands,
   ) {}
+  async saveDashboard(user: Identity, layout: DashboardLayout) {
+    await this.db.membership.update({ where: { userId_outletId: { userId: user.id, outletId: user.outletId } }, data: { dashboardLayout: layout } });
+    return layout;
+  }
   async access(user: Identity) {
     return this.db.$transaction(async (tx) => {
       await requireOutletOwner(tx, user);
@@ -177,28 +183,11 @@ export class WorkspacesService {
   }
   async settings(user: Identity, input: z.infer<typeof brandingSchema>) {
     return this.db.serial(async (tx) => {
+      await requireOutletOwner(tx, user);
       const outlet = await tx.outlet.findUniqueOrThrow({
         where: { id: user.outletId },
       });
-      for (const key of [input.logoKey, input.coverKey].filter(Boolean)) {
-        ensure(
-          await tx.audit.findFirst({
-            where: {
-              outletId: {
-                in: (
-                  await tx.outlet.findMany({
-                    where: { organizationId: outlet.organizationId },
-                    select: { id: true },
-                  })
-                ).map((o) => o.id),
-              },
-              action: "image.upload",
-              entityId: key!,
-            },
-          }),
-          "Gunakan gambar yang diunggah melalui outlet aktif",
-        );
-      }
+      await requireBusinessImages(tx, outlet.organizationId, [input.logoKey, input.coverKey]);
       const result = await tx.organization.update({
         where: { id: outlet.organizationId },
         data: input,

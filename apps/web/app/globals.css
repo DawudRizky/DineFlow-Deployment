@@ -2123,3 +2123,35 @@ table a {
 .receipt-identity {text-align:center;overflow-wrap:anywhere;}.receipt-identity p {white-space:pre-line;}.receipt-logo {display:block;width:42px;height:42px;object-fit:contain;margin:0 auto 8px;}.receipt-settings-preview{margin:20px auto;background:#fff;color:#111;}
 
 .account-page {max-width:620px;margin:64px auto;padding:0 20px;}.account-page>.brand {margin-bottom:28px;}.account-page h1{font-family:var(--sans);font-size:1.8rem;}.account-page .panel{padding:28px;}.account-page p,.account-page form{margin:16px 0;}.onboarding-steps{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;}.onboarding-steps span{padding:8px 12px;border:1px solid var(--line);border-radius:6px;}.onboarding-steps .active{background:#e8f0eb;font-weight:600;}
+.loading-skeleton { min-height: 160px; padding: 24px; display: grid; gap: 16px; align-content: start; }
+.loading-skeleton > div { height: 22px; border-radius: 8px; background: var(--border, #e5e7eb); animation: skeleton-pulse 1.5s ease-in-out infinite; }
+.loading-skeleton > div:first-of-type { width: 45%; height: 32px; }
+.loading-skeleton > div:last-child { width: 75%; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes skeleton-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .loading-skeleton > div { animation: none; } }
+.nav-group-label { display: block; padding: 16px 16px 5px; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .12em; }
+.flowbase-app .sidebar nav { min-height: 0; overflow-y: auto; flex: 1 1 auto; margin-block: 12px; }
+.sidebar .staff-profile, .sidebar .workspace-picker, .sidebar > .brand { flex-shrink: 0; }
+.homepage-editor { display: grid; grid-template-columns: minmax(270px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.homepage-controls { border: 0; padding: 0; min-width: 0; }
+.homepage-section-control { border-top: 1px solid var(--line); padding: 14px 0; }
+.homepage-section-control summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+.homepage-preview-scroll { overflow: auto; }
+.homepage-about-image { max-width: 100%; max-height: 360px; object-fit: contain; }
+.homepage-text { white-space: pre-wrap; }
+.homepage-compact .menu-hero { min-height: 180px; padding-block: 20px; }
+.homepage-showcase .hero-illustration { min-height: 260px; }
+.homepage-template > section { margin-bottom: 24px; }
+@media (max-width: 1100px) { .homepage-editor { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .flowbase-app .sidebar nav { flex: none; }
+  .nav-group { display: flex; flex: 0 0 auto; gap: 4px; }
+  .nav-group-label { display: none; }
+}
+@media (max-width: 600px) {
+  .homepage-template .menu-hero { grid-template-columns: 1fr; padding-block: 28px; gap: 16px; }
+  .homepage-template .hero-illustration { height: 180px; }
+  .homepage-template .hero-illustration::before { width: 200px; height: 170px; }
+  .homepage-template .menu-hero h1 { font-size: clamp(2rem, 9vw, 3rem); overflow-wrap: anywhere; }
+}

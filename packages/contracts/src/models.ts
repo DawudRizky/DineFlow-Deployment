@@ -10,6 +10,7 @@ export interface StaffIdentity {
   permissions?: import("./permissions").Permission[];
   accountScope?: "ALL" | "SELECTED";
   accountIds?: string[];
+  dashboardLayout?: import("./homepage").DashboardLayout;
   organizationId?: string;
   outletName?: string;
   organization?: import("./finance").Branding & { id: string };
@@ -112,6 +113,8 @@ export interface Table {
   sessions: Session[];
 }
 export interface Catalog {
+  homepage?: import("./homepage").HomepageConfig;
+  orderingEnabled?: boolean;
   outlet: Outlet;
   categories: Category[];
   items: MenuItem[];

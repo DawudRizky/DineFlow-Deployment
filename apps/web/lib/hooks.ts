@@ -1,50 +1,58 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
-import { api } from "./api";
+import { api, ApiError, resourceCache } from "./api";
+import { subscribeLive } from "./live-resources";
+import { CacheInvalidatedError } from "./resource-cache";
 export function useResource<T>(path: string | null, live = false) {
   const [snapshot, setSnapshot] = useState<{
     path: string | null;
     data: T | null;
     error: string;
+    status?: number;
   } | null>(null);
   const sequence = useRef(0);
-  const reload = useCallback(async () => {
+  const load = useCallback(async (fresh = false) => {
     const request = ++sequence.current;
     if (!path) {
       setSnapshot({ path, data: null, error: "" });
       return;
     }
     try {
-      const data = await api<T>(path);
+      const data = await api<T>(path, { fresh });
       if (request === sequence.current) setSnapshot({ path, data, error: "" });
     } catch (e) {
+      if (e instanceof CacheInvalidatedError) return;
       if (request === sequence.current)
         setSnapshot({
           path,
           data: null,
           error: e instanceof Error ? e.message : "Tidak dapat memuat data",
+          status: e instanceof ApiError ? e.status : undefined,
         });
     }
   }, [path]);
+  const reload = useCallback(() => load(true), [load]);
   useEffect(() => {
-    void reload();
-    const socket = live
-      ? io({ path: "/socket.io", transports: ["polling", "websocket"] })
-      : null;
-    socket?.on("connect", reload);
-    socket?.on("change", reload);
-    const timer = live ? setInterval(reload, 8000) : undefined;
+    void load();
+    const unsubscribe = resourceCache.subscribe((refresh, hide) => {
+      if (!hide && path === "/auth/me") return;
+      sequence.current++;
+      if (hide) setSnapshot(null);
+      // Ordinary writes refresh readers without discarding form state.
+      if (refresh) void load();
+    });
+    const stopLive = live ? subscribeLive(reload) : undefined;
     return () => {
       sequence.current++;
-      socket?.disconnect();
-      clearInterval(timer);
+      unsubscribe();
+      stopLive?.();
     };
-  }, [reload, live]);
+  }, [load, reload, live]);
   const current = snapshot?.path === path ? snapshot : null;
   return {
     data: current?.data ?? null,
     error: current?.error ?? "",
+    errorStatus: current?.status,
     loading: !!path && !current,
     reload,
   };

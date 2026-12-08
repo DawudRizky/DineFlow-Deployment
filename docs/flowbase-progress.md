@@ -2,6 +2,14 @@
 
 ## Implemented scope
 
+Product simplification now adds grouped Finance/Sales/Storefront navigation,
+independent read-only storefront, owner homepage draft/publish/previous-version
+restore and membership-scoped dashboard card preferences. Cashier queue filtering
+is performed on the server with bounded pagination so old active orders do not
+disappear behind newer completed orders. See [current design, verification and
+limits](product-simplification.md); earlier phase documents describe their scope
+at the time, rather than the current missing-feature list.
+
 Follow-up step 6 (local production preparation) is implemented: patched dependencies/current audit, stricter production configuration, protected-response no-store, trusted proxy handling, safer logs/container settings, optional direct TLS, encrypted backups and an isolated restore drill. See [executed readiness checks and deployment/recovery runbook](flowbase-production-readiness.md). All six local implementation/preparation stages are complete. Actual production deployment, trusted domain/certificate, SMTP activation and off-site backup operations still require the intended environment.
 
 Follow-up step 5 is implemented: consolidated cashflow across explicitly authorized outlets in the active business, account-scoped branch comparison, consistent reconciliation/daily trends and CSV export. Open `/finance/consolidated` or **Laporan gabungan** in navigation. See [consolidated report design and verification](flowbase-consolidated-reports.md). 
@@ -84,7 +92,7 @@ Financial creation/posting/reversal and workspace provisioning reuse `Idempotenc
 
 ## Known remaining scope
 
-This is the highest-priority incremental MVP, not completion of every phase in AGENTS.MD. Remaining work includes SMTP provider configuration/activation, general email verification, configurable currency/timezone, organization contact settings beyond receipt identity, dashboard widget configuration, custom domains, subscription administration and production rollout/hardening. Inventory, forecasting, approvals and AI remain future extensions.
+This is an incremental MVP, not completion of every phase in AGENTS.MD. Remaining work includes SMTP provider configuration/activation, general email verification, configurable currency/timezone, organization contact settings beyond receipt identity, custom domains, subscription administration and actual production rollout. Dashboard metric cards now support personal visibility/order; chart/table layout remains fixed. Inventory, forecasting, approvals and AI remain future extensions outside the simplification scope.
 
 Performance: reporting periods, journal pages and CSV sizes are bounded; summary queries run under RepeatableRead for consistent metrics. SERIALIZABLE commands protect concurrent financial writes and membership owner changes. No Redis or microservices were introduced. Step 2 adds Nodemailer as the sole new runtime dependency for SMTP. A production-scale ledger benchmark and query-plan review remain necessary before claiming production capacity.
 

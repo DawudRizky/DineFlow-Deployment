@@ -8,8 +8,11 @@ import {
   type FinanceSummary,
   type JournalView,
   type StaffIdentity,
+  defaultDashboardLayout,
+  dashboardWidgetLabels,
 } from "@dineflow/contracts";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Dialog } from "../../components/dialog";
 import { Empty, ErrorMessage, Field, Loading } from "../../components/ui";
@@ -18,10 +21,11 @@ import { useAction, useResource } from "../../lib/hooks";
 import { AccountManagement } from "./account-management";
 import { CategoryManagement } from "./category-management";
 import { PaymentAccountSettings } from "./payment-account-settings";
-import { TransactionForm } from "./transaction-form";
-import { CashflowChart } from "./cashflow-chart";
 import { downloadCsv } from "../../lib/download";
-import { EvidencePanel } from "./evidence-panel";
+const TransactionForm = dynamic(() => import("./transaction-form").then(m => m.TransactionForm), { loading: Loading });
+const CashflowChart = dynamic(() => import("./cashflow-chart").then(m => m.CashflowChart), { loading: Loading });
+const EvidencePanel = dynamic(() => import("./evidence-panel").then(m => m.EvidencePanel), { loading: Loading });
+const DashboardPreferences = dynamic(() => import("./dashboard-preferences").then(m => m.DashboardPreferences), { loading: Loading });
 export function FinanceWorkspace({
   section = "dashboard",
 }: {
@@ -34,18 +38,19 @@ export function FinanceWorkspace({
   const [search, setSearch] = useState("");
   const q = `from=${from}&to=${to}`;
   const allowed = hasPermission(user.data, "finance.read");
+  const [editingDashboard, setEditingDashboard] = useState(false);
   const summary = useResource<FinanceSummary>(
-    allowed ? `/finance/summary?${q}` : null,
+    allowed && section !== "categories" ? `/finance/summary?${q}` : null,
     true,
   );
   const history = useResource<{ items: JournalView[]; hasMore: boolean }>(
-    allowed
+    allowed && ["dashboard", "transactions", "transfers", "reports"].includes(section)
       ? `/finance/transactions?${q}&page=${page}&search=${encodeURIComponent(search)}`
       : null,
     true,
   );
   const categories = useResource<{ id: string; name: string }[]>(
-    allowed ? "/finance/categories" : null,
+    allowed && ["transactions", "transfers"].includes(section) ? "/finance/categories" : null,
   );
   const reload = async () => {
     await Promise.all([
@@ -81,6 +86,7 @@ export function FinanceWorkspace({
   };
   return (
     <>
+      {editingDashboard && <DashboardPreferences layout={user.data?.dashboardLayout ?? defaultDashboardLayout()} onClose={() => setEditingDashboard(false)} onSaved={user.reload} />}
       <div className="page-heading">
         <div>
           <span className="eyebrow">KEUANGAN BISNIS</span>
@@ -90,11 +96,15 @@ export function FinanceWorkspace({
             WIB
           </p>
         </div>
+        <div className="actions">
+        {section === "dashboard" && <button className="button secondary" onClick={() => setEditingDashboard(true)}>Atur kartu</button>}
+        {section === "accounts" && <Link className="button secondary" prefetch={false} href="/finance/categories">Kelola kategori</Link>}
         {can("transaction.create") && (
           <Link className="button" href="/finance/transactions">
             Catat transaksi
           </Link>
         )}
+        </div>
       </div>
       <div className="panel inline-form">
         <Field label="Dari tanggal">
@@ -163,19 +173,12 @@ export function FinanceWorkspace({
             {["dashboard", "reports"].includes(section) && (
               <>
                 <div className="stats finance-stats">
-                  {[
-                    ["Kas tersedia", s.available],
-                    ["Dana tertunda", s.pending],
-                    ["Uang masuk", s.inflow],
-                    ["Uang keluar", s.outflow],
-                    ["Arus kas bersih", s.net],
-                    ["Penjualan neto refund", s.sales],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <span>{label}</span>
-                      <strong>{money(Number(value))}</strong>
+                  {(section === "dashboard" ? user.data?.dashboardLayout ?? defaultDashboardLayout() : defaultDashboardLayout()).filter(w => w.visible).map(({ id }) => (
+                    <div key={id}>
+                      <span>{dashboardWidgetLabels[id]}</span>
+                      <strong>{money(s[id])}</strong>
                       <small>
-                        {label === "Kas tersedia" || label === "Dana tertunda"
+                        {id === "available" || id === "pending"
                           ? "Saldo akhir periode"
                           : "Dalam periode terpilih"}
                       </small>

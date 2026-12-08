@@ -2,7 +2,6 @@
 import {
   isKitchenPending,
   type Session,
-  isVoidedOrder,
   paginationLimits,
 } from "@dineflow/contracts";
 
@@ -15,12 +14,13 @@ import { NewSaleButton } from "../../features/pos/new-sale-button";
 import { Badge } from "../../components/ui";
 import { useResource } from "../../lib/hooks";
 export default function POS() {
+  const [filter, setFilter] = useState("active");
+  const [queuePage, setQueuePage] = useState(1);
   const { data, error, loading, reload } = useResource<QueueOrder[]>(
-    "/pos/orders",
+    `/pos/orders?filter=${filter}&page=${queuePage}`,
     true,
   );
   const takeaway = useResource<Session[]>("/pos/sessions/takeaway", true);
-  const [filter, setFilter] = useState("active");
   const orders = data ?? [];
   const pending = orders.filter((o) => o.status === "PENDING").length;
   return (
@@ -41,7 +41,7 @@ export default function POS() {
       <div className="stats">
         <div>
           <Clock3 />
-          <span>Pesanan menunggu</span>
+          <span>Menunggu di halaman ini</span>
           <strong>{pending}</strong>
           <small>Perlu konfirmasi kasir</small>
         </div>
@@ -57,7 +57,7 @@ export default function POS() {
           <ClipboardList />
           <span>Pesanan termuat</span>
           <strong>{orders.length}</strong>
-          <small>Maksimal {paginationLimits.queue} pesanan terbaru</small>
+          <small>Halaman {queuePage}, maksimal {paginationLimits.queue} pesanan. Pesanan aktif paling lama ditampilkan dahulu.</small>
         </div>
       </div>
       {!!takeaway.data?.length && (
@@ -85,7 +85,7 @@ export default function POS() {
         <select
           aria-label="Filter pesanan"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setQueuePage(1); }}
         >
           <option value="active">Pesanan aktif</option>
           <option value="PENDING">Menunggu kasir</option>
@@ -97,15 +97,7 @@ export default function POS() {
         <Loading />
       ) : (
         <div className="queue-grid">
-          {orders
-            .filter(
-              (o) =>
-                filter === "all" ||
-                (filter === "active"
-                  ? o.status !== "SERVED" && !isVoidedOrder(o.status)
-                  : o.status === filter),
-            )
-            .map((o) => (
+          {orders.map((o) => (
               <OrderCard order={o} key={o.id} reload={reload} />
             ))}
         </div>
@@ -113,6 +105,7 @@ export default function POS() {
       {!loading && !orders.length && (
         <Empty>Belum ada pesanan. Pesanan pelanggan akan muncul di sini.</Empty>
       )}
+      <div className="actions"><button className="button secondary" disabled={queuePage === 1 || loading} onClick={() => setQueuePage(p => p - 1)}>Sebelumnya</button><span>Halaman {queuePage}</span><button className="button secondary" disabled={loading || orders.length < paginationLimits.queue} onClick={() => setQueuePage(p => p + 1)}>Berikutnya</button></div>
     </>
   );
 }

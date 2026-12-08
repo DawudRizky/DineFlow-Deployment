@@ -1,7 +1,7 @@
 import { authCookies } from "./auth/identity-policy";
 import { API_PREFIX, apiPath, REQUEST_ID_HEADER } from "@dineflow/contracts";
-import { uploadDirectory } from "./core/storage";
 import { NestFactory } from "@nestjs/core";
+import { RequestMethod } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
@@ -18,7 +18,7 @@ async function main() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: true,
   });
-  app.setGlobalPrefix(API_PREFIX.slice(1));
+  app.setGlobalPrefix(API_PREFIX.slice(1), { exclude: [{ path: "uploads/:key", method: RequestMethod.ALL }] });
   app.set("trust proxy", env.trustProxy);
   app.use(helmet());
   app.use(cookieParser());
@@ -31,7 +31,6 @@ async function main() {
       res.setHeader(REQUEST_ID_HEADER, randomUUID());
       if (
         req.path.startsWith(API_PREFIX) &&
-        !req.path.startsWith(apiPath("/public")) &&
         !req.path.startsWith(apiPath("/health"))
       )
         res.setHeader("Cache-Control", "no-store");
@@ -58,11 +57,6 @@ async function main() {
     rateLimit({ windowMs: 15 * 60000, limit: 50 }),
   );
   app.use(apiPath("/public"), rateLimit({ windowMs: 60_000, limit: 120 }));
-  app.useStaticAssets(uploadDirectory(), {
-    prefix: "/uploads/",
-    dotfiles: "deny",
-    index: false,
-  });
   app.useGlobalFilters(new Errors());
   if (process.env.NODE_ENV !== "production")
     SwaggerModule.setup(

@@ -1,6 +1,6 @@
 "use client";
 import { statusLabels } from "@dineflow/contracts";
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 export function ErrorMessage({ message }: { message: string }) {
   return message ? (
     <div className="error" role="alert">
@@ -11,8 +11,9 @@ export function ErrorMessage({ message }: { message: string }) {
 }
 export function Loading() {
   return (
-    <div className="empty">
-      <LoaderCircle className="spin" /> Memuat…
+    <div className="loading-skeleton" role="status" aria-label="Memuat data">
+      <span className="sr-only">Memuat data</span>
+      <div /><div /><div />
     </div>
   );
 }

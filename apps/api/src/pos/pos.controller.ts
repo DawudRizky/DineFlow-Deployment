@@ -79,8 +79,12 @@ export class PosController {
     );
     return this.tables.close(u, parse(id, v), key, d.reason);
   }
-  @Get("orders") ordersList(@Staff() u: Identity) {
-    return this.orders.list(u.outletId);
+  @Get("orders") ordersList(@Staff() u: Identity, @Query() query: unknown) {
+    const options = parse(z.object({
+      filter: z.enum(["active", "PENDING", "all"]).default("all"),
+      page: z.coerce.number().int().min(1).max(paginationLimits.maxPage).default(1),
+    }), query);
+    return this.orders.list(u.outletId, false, options.filter, options.page);
   }
   @Post("orders") manual(
     @Staff() u: Identity,

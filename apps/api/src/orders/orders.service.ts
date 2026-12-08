@@ -137,19 +137,21 @@ export class OrdersService {
       },
     );
   }
-  list(outletId: string, kitchen = false) {
+  list(outletId: string, kitchen = false, filter: "active" | "PENDING" | "all" = "all", page = 1) {
     return this.db.order
       .findMany({
         where: {
           outletId,
           ...(kitchen ? { status: { in: [...kitchenQueueStatuses] } } : {}),
+          ...(!kitchen && filter !== "all" ? { status: { in: filter === "PENDING" ? ["PENDING"] : ["PENDING", ...kitchenQueueStatuses] } } : {}),
         },
         include: {
           ...orderDetails,
           session: { select: { table: { select: { label: true } } } },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: !kitchen && filter !== "all" ? "asc" : "desc" }, { id: "asc" }],
         take: paginationLimits.queue,
+        skip: (page - 1) * paginationLimits.queue,
       })
       .then(async (orders) =>
         kitchen

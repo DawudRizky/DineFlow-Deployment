@@ -4,9 +4,15 @@ Current Flowbase deployment/recovery instructions: [production readiness and exe
 
 The application now starts with business cashflow. See [architecture and migration plan](docs/flowbase-architecture.md) and [implementation status](docs/flowbase-progress.md) for verified scope and limitations.
 
+Selective preloading, cache isolation, request budgets and reproducible performance checks: [loading architecture](docs/selective-preloading.md).
+
+- Homepage editor: `/storefront` (owner, Storefront enabled); eight configurable sections, draft/publish/restore, three templates and desktop/mobile preview. Storefront can run as a read-only catalog without POS. [Usage, audit and limitations](docs/product-simplification.md).
+- Dashboard: **Atur kartu** configures six financial cards for the current user/outlet. Related configuration is grouped under **Identitas & modul**; existing advanced URLs remain available.
+
 - Consolidated cashflow: `/finance/consolidated` (**Laporan gabungan**), with branch filters, account-scoped totals/comparison and authorized CSV export. See [report scope](docs/flowbase-consolidated-reports.md).
 - Business dashboard: `/finance`; accounts, transactions, categories, transfers and CSV reports are linked in navigation.
 - Dummy Geng Ayam: `pnpm db:demo:geng-ayam` with `DEMO_PASSWORD` set; creates seven staff accounts, two outlets, cashflow/refund/settlement examples and demo images. See [accounts and asset storage](docs/geng-ayam-demo.md).
+- Asset storage: local images and private database evidence remain in use; future object-storage migration will use the standard S3 API when measured needs justify it. See [the agreed storage direction](docs/assets.md#agreed-storage-direction-2026-12-08).
 - New business registration: `/staff/register`; existing users can add businesses and outlets at `/workspaces`.
 - New owners resume guided setup at `/onboarding`. Owners create private, expiring team links at `/business`; recipients accept at `/staff/invitation`.
 - Password recovery: `/staff/forgot-password`. Configure SMTP and `LINK_TOKEN_KEY` before activating external delivery; run `pnpm mail:verify` to check connection/authentication without sending mail. See [setup and security behavior](docs/flowbase-onboarding-access.md).
@@ -192,3 +198,7 @@ Pembayaran noncash adalah pencatatan oleh kasir, bukan integrasi gateway. Satu p
 Layar kasir saat ini memuat maksimal 200 pesanan terbaru; history tagihan dipaginasi 50 per halaman. Laporan menghitung settlement berhasil, memisahkan subtotal/service/pajak, tidak menghitung laba. Label produk terlaris dikelompokkan berdasarkan nama snapshot. Keanggotaan multi-bisnis/outlet dan ledger cashflow tersedia pada MVP Flowbase; lihat cakupan terbaru di atas. Inventori bahan, shift, promo dan subscription belum tersedia.
 
 Panduan [printer](docs/printer-setup.md), [deployment/backup](docs/deployment.md), [batasan dan pekerjaan tersisa](docs/limitations.md). Deployment produksi belum dilakukan.
+
+### Optional self-hosted asset storage
+
+Public images support PGSTY Silo via the standard S3 API. Follow [the storage guide](docs/silo-storage.md) for setup, compression, migration and backups. Private financial evidence stays in PostgreSQL.

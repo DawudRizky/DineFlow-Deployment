@@ -1,0 +1,15 @@
+# Merge after compose.production.yaml. The base Silo file remains usable alone locally.
+services:
+  silo:
+    extends: { file: compose.silo.yaml, service: silo }
+  silo-init:
+    extends: { file: compose.silo.yaml, service: silo-init }
+  api:
+    environment:
+      ASSET_STORAGE_PROVIDER: s3
+      S3_ENDPOINT: http://silo:9000
+      S3_ALLOW_INSECURE_INTERNAL: "true"
+    depends_on:
+      silo-init: { condition: service_completed_successfully }
+volumes:
+  silo-data:

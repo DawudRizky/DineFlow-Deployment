@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { businessDate } from "../../packages/contracts/src";
+import { businessDate, brandingSchema, defaultHomepage, defaultDashboardLayout } from "../../packages/contracts/src";
 import { testDatabaseUrl } from "../support/database";
 const db = new PrismaClient({
   datasources: { db: { url: testDatabaseUrl() } },
@@ -31,6 +31,7 @@ async function request(
   });
   return {
     status: r.status,
+    cacheControl: r.headers.get("cache-control"),
     data: await r.json(),
     cookie: r.headers
       .getSetCookie()
@@ -386,4 +387,75 @@ test("consolidated cashflow reconciles every selected outlet using one organizat
     [a],
   );
   assert.equal((await request("/auth/me", undefined, ac)).data.outletId, a);
+});
+
+
+test("storefront drafts, atomic publications and restore remain tenant scoped and reject stale/foreign references", async () => {
+  const owner = await registerOwner(), other = await registerOwner();
+  const c = owner.cookie;
+  const business = brandingSchema.strip().parse(owner.data.organization);
+  business.modules = ["STOREFRONT"];
+  assert.equal((await request("/workspaces/settings", business, c, randomUUID(), "PATCH")).status, 200);
+  const outlet = await db.outlet.findUniqueOrThrow({ where: { id: owner.data.outletId } });
+  const publicPath = `/public/outlets/${outlet.slug}/menu`;
+  const original = await request(publicPath);
+  assert.equal(original.status, 200);
+  assert.equal(original.cacheControl, "no-store");
+  assert.equal(original.data.orderingEnabled, false);
+  assert.equal((await request("/pos/orders", undefined, c)).status, 403);
+  assert.equal((await request(`/public/outlets/${outlet.slug}/visit`, {})).status, 403);
+  assert.equal((await request("/storefront", undefined, other.cookie)).status, 403);
+  const config = defaultHomepage();
+  config.sections.find(s => s.type === "hero")!.title = "DRAFT PRIVATE TITLE";
+  assert.equal((await request("/storefront", { action: "save", revision: 0, config }, c)).status, 201);
+  assert.equal((await request(publicPath)).data.homepage.sections.find((s: { type: string }) => s.type === "hero").title, "");
+  const concurrent = await Promise.all([1, 2].map(() => request("/storefront", { action: "publish", revision: 1 }, c)));
+  assert.deepEqual(concurrent.map(r => r.status).sort(), [201, 409]);
+  const published = await request(publicPath);
+  assert.equal(published.data.homepage.sections.find((s: { type: string }) => s.type === "hero").title, "DRAFT PRIVATE TITLE");
+  assert.equal(JSON.stringify(published.data).includes('"draft"'), false);
+  assert.equal((await request("/storefront", undefined, c)).data.canRestore, true);
+  assert.equal((await request("/storefront", { action: "reset", revision: 2 }, c)).status, 201);
+  assert.equal((await request(publicPath)).data.homepage.sections.find((s: { type: string }) => s.type === "hero").title, "DRAFT PRIVATE TITLE");
+  assert.equal((await request("/storefront", { action: "restore", revision: 3 }, c)).status, 201);
+  assert.equal((await request(publicPath)).data.homepage.sections.find((s: { type: string }) => s.type === "hero").title, "");
+  config.sections.find(s => s.type === "hero")!.imageKey = "foreign.webp";
+  await db.audit.create({ data: { outletId: other.data.outletId, actorId: other.data.id, action: "image.upload", entityId: "foreign.webp" } });
+  assert.equal((await request("/storefront", { action: "save", revision: 4, config }, c)).status, 409);
+  config.sections.find(s => s.type === "hero")!.imageKey = null;
+  const foreignCategory = await db.category.create({ data: { outletId: other.data.outletId, name: "Foreign" } });
+  const foreign = await db.menuItem.create({ data: { outletId: other.data.outletId, categoryId: foreignCategory.id, name: "Foreign product", price: 100 } });
+  config.sections.find(s => s.type === "featured")!.productIds = [foreign.id];
+  assert.equal((await request("/storefront", { action: "save", revision: 4, config }, c)).status, 409);
+  assert.equal(await db.homepage.count({ where: { organizationId: other.data.organizationId } }), 0);
+  const ownCategory = await db.category.create({ data: { outletId: owner.data.outletId, name: "Own" } });
+  const ownProduct = await db.menuItem.create({ data: { outletId: owner.data.outletId, categoryId: ownCategory.id, name: "Main outlet only", price: 100 } });
+  config.sections.find(s => s.type === "featured")!.productIds = [ownProduct.id];
+  assert.equal((await request("/storefront", { action: "publish", revision: 4, config }, c)).status, 201);
+  const branch = await db.outlet.create({ data: { organizationId: owner.data.organizationId, name: "Branch", slug: `homepage-branch-${randomUUID()}` } });
+  const branchPage = await request(`/public/outlets/${branch.slug}/menu`);
+  assert.equal(branchPage.status, 200);
+  assert.deepEqual(branchPage.data.homepage.sections.find((s: { type: string }) => s.type === "featured").productIds, []);
+  assert.equal(JSON.stringify(branchPage.data).includes(ownProduct.id), false);
+  const layout = defaultDashboardLayout().reverse(); layout[0].visible = false;
+  assert.equal((await request("/workspaces/dashboard", layout, c, randomUUID(), "PATCH")).status, 200);
+  assert.deepEqual((await request("/auth/me", undefined, c)).data.dashboardLayout, layout);
+  assert.deepEqual((await request("/auth/me", undefined, other.cookie)).data.dashboardLayout, defaultDashboardLayout());
+  await db.membership.update({ where: { userId_outletId: { userId: owner.data.id, outletId: owner.data.outletId } }, data: { role: "VIEWER" } });
+  assert.equal((await request("/storefront", { action: "publish", revision: 4 }, c)).status, 403);
+});
+
+test("active cashier queue includes old pending orders ahead of newer completed orders and supports bounded pages", async () => {
+  const owner = await registerOwner();
+  const business = brandingSchema.strip().parse(owner.data.organization); business.modules = ["POS"];
+  await request("/workspaces/settings", business, owner.cookie, randomUUID(), "PATCH");
+  const session = await request("/pos/sessions/takeaway", {}, owner.cookie);
+  assert.equal(session.status, 201);
+  const old = await db.order.create({ data: { outletId: owner.data.outletId, sessionId: session.data.session.id, number: randomUUID(), publicToken: randomUUID(), subtotal: 0, createdAt: new Date("2026-01-01T00:00:00Z") } });
+  await db.order.createMany({ data: Array.from({ length: 201 }, () => ({ outletId: owner.data.outletId, sessionId: session.data.session.id, number: randomUUID(), publicToken: randomUUID(), subtotal: 0, status: "SERVED" })) });
+  const active = await request("/pos/orders?filter=active&page=1", undefined, owner.cookie);
+  assert.equal(active.status, 200); assert.deepEqual(active.data.map((o: { id: string }) => o.id), [old.id]);
+  assert.equal((await request("/pos/orders?filter=all&page=1", undefined, owner.cookie)).data.length, 200);
+  assert.equal((await request("/pos/orders?filter=all&page=2", undefined, owner.cookie)).data.length, 2);
+  assert.equal((await request("/pos/orders?filter=active&page=0", undefined, owner.cookie)).status, 400);
 });
