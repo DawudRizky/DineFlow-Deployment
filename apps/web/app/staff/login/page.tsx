@@ -33,9 +33,9 @@ export default function Login() {
         <small>Satu platform. Kendali keuangan usahamu.</small>
       </section>
       <section className="login-form">
-        <span className="eyebrow">AREA STAF</span>
+        <span className="eyebrow">AKUN PLATFORM</span>
         <h2>Selamat datang kembali</h2>
-        <p>Masuk untuk mulai mengelola outlet.</p>
+        <p>Masuk dengan email dan kata sandi akun Anda.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -45,6 +45,10 @@ export default function Login() {
                 email: f.get("email"),
                 password: f.get("password"),
               });
+              if (user.role === "SUPERADMIN") {
+                window.location.assign("/superadmin");
+                return;
+              }
               if (user.role === "OWNER") {
                 const state = await import("../../../lib/api").then(({ api }) =>
                   api<{ step: number }>("/onboarding"),

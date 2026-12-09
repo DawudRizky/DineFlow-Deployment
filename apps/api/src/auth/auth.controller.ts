@@ -1,3 +1,4 @@
+import { PlatformService } from "../platform/platform.service";
 import { RecoveryService } from "./recovery.service";
 import {
   forgotPasswordSchema,
@@ -22,13 +23,14 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly recovery: RecoveryService,
+    private readonly platform: PlatformService,
   ) {}
-  @Post("login") login(
+  @Post("login") async login(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
     const d = parse(loginSchema, body);
-    return this.auth.login(d.email, d.password, res);
+    return await this.platform.login(d, res, true) ?? this.auth.login(d.email, d.password, res);
   }
   @Post("register") register(
     @Body() body: unknown,

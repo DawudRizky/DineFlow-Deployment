@@ -1,3 +1,4 @@
+import { readPage } from "../core/pagination";
 import { Injectable, UnauthorizedException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import type { Prisma } from "../generated/prisma/client";
@@ -6,10 +7,9 @@ import { Database } from "../core/database";
 import { Commands, ensure, hash, token, audit } from "../core/commands";
 import { hashPassword, verifyPassword } from "../auth/passwords";
 import { cookieOptions } from "../auth/auth";
-import { appLink, openToken, sealToken } from "../auth/link-tokens";
+import { appLink, sealToken } from "../auth/link-tokens";
 import { requireOutletOwner } from "../workspaces/owner-access";
 import type { Identity } from "../auth/auth";
-import { verifyTotp } from "./totp";
 import { RecoveryService } from "../auth/recovery.service";
 export const platformCookie = "platform_admin";
 const sessionMs = 4 * 60 * 60 * 1000;
@@ -37,24 +37,22 @@ export class PlatformService {
             throw new UnauthorizedException("Login ulang superadmin sebelum tindakan sensitif");
         return actor;
     }
-    async login(input: z.infer<typeof platformLoginSchema>, res: Response) {
+    async login(input: z.infer<typeof platformLoginSchema>, res: Response, onlyIfPresent = false) {
         const admin = await this.db.platformAdmin.findUnique({ where: { email: input.email.toLowerCase() } });
+        if (!admin && onlyIfPresent) return null;
         const valid = admin ? await verifyPassword(admin.passwordHash, input.password) : await hashPassword(input.password).then(() => false);
         if (!admin?.active || !valid)
             throw new UnauthorizedException("Kredensial superadmin tidak valid");
-        const step = verifyTotp(openToken(admin.encryptedTotpSecret), input.code);
-        if (step === null)
-            throw new UnauthorizedException("Kredensial superadmin tidak valid");
         const raw = token();
         await this.db.serial(async (tx) => {
-            const updated = await tx.platformAdmin.updateMany({ where: { id: admin.id, active: true, credentialVersion: admin.credentialVersion, passwordHash: admin.passwordHash, lastTotpStep: { lt: BigInt(step) } }, data: { lastTotpStep: BigInt(step), lastLoginAt: new Date() } });
+            const updated = await tx.platformAdmin.updateMany({ where: { id: admin.id, active: true, credentialVersion: admin.credentialVersion, passwordHash: admin.passwordHash }, data: { lastLoginAt: new Date() } });
             if (updated.count !== 1)
-                throw new UnauthorizedException("Kode sudah dipakai atau kredensial berubah");
+                throw new UnauthorizedException("Kredensial berubah. Silakan masuk kembali.");
             await tx.platformAdminSession.create({ data: { adminId: admin.id, credentialVersion: admin.credentialVersion, tokenHash: hash(raw), expiresAt: new Date(Date.now() + sessionMs) } });
             await this.log(tx, admin.id, "platform.login", admin.id);
         });
         res.cookie(platformCookie, raw, { ...cookieOptions(), maxAge: sessionMs });
-        return { id: admin.id, name: admin.name, email: admin.email };
+        return { id: admin.id, name: admin.name, email: admin.email, role: "SUPERADMIN" as const };
     }
     async logout(req: Request, res: Response) {
         const raw = req.cookies?.[platformCookie];
@@ -84,8 +82,7 @@ export class PlatformService {
             ...(query.search ? { OR: [{ email: { contains: query.search, mode: "insensitive" } }, { name: { contains: query.search, mode: "insensitive" } }] } : {}),
             ...(query.status === "PENDING" ? { activationPending: true } : query.status === "ACTIVE" ? { active: true, activationPending: false } : query.status === "INACTIVE" ? { active: false, activationPending: false } : {}),
         };
-        const items = await this.db.user.findMany({ where, skip: (query.page - 1) * 25, take: 26, orderBy: { id: "asc" }, select: { id: true, email: true, name: true, active: true, activationPending: true, createdAt: true, lastLoginAt: true } });
-        return { items: items.slice(0, 25), hasMore: items.length > 25 };
+        return readPage(this.db, query.page, tx => tx.user.count({ where }), (tx, window) => tx.user.findMany({ where, ...window, orderBy: { id: "asc" }, select: { id: true, email: true, name: true, active: true, activationPending: true, createdAt: true, lastLoginAt: true } }));
     }
     async detail(req: Request, id: string) {
         await this.actor(req);
@@ -95,8 +92,8 @@ export class PlatformService {
     }
     async outlets(req: Request, query: z.infer<typeof platformPageSchema>) {
         await this.actor(req);
-        const items = await this.db.outlet.findMany({ where: { ...(query.search ? { OR: [{ name: { contains: query.search, mode: "insensitive" } }, { organization: { name: { contains: query.search, mode: "insensitive" } } }] } : {}) }, select: { id: true, name: true, organization: { select: { name: true } } }, orderBy: { id: "asc" }, skip: (query.page - 1) * 25, take: 26 });
-        return { items: items.slice(0, 25), hasMore: items.length > 25 };
+        const where: Prisma.OutletWhereInput = query.search ? { OR: [{ name: { contains: query.search, mode: "insensitive" } }, { organization: { name: { contains: query.search, mode: "insensitive" } } }] } : {};
+        return readPage(this.db, query.page, tx => tx.outlet.count({ where }), (tx, window) => tx.outlet.findMany({ where, ...window, select: { id: true, name: true, organization: { select: { name: true } } }, orderBy: { id: "asc" } }));
     }
     async provision(req: Request, input: z.infer<typeof provisionAccountSchema>, key?: string) {
         const actor = await this.actor(req, true);
@@ -234,8 +231,8 @@ export class PlatformService {
     }
     async requests(req: Request, page: number) {
         await this.actor(req);
-        const items = await this.db.accountRequest.findMany({ where: { status: "PENDING" }, take: 26, skip: (page - 1) * 25, orderBy: { createdAt: "asc" } });
-        return { items: items.slice(0, 25), hasMore: items.length > 25 };
+        const where = { status: "PENDING" };
+        return readPage(this.db, page, tx => tx.accountRequest.count({ where }), (tx, window) => tx.accountRequest.findMany({ where, ...window, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }));
     }
     async review(req: Request, id: string, approved: boolean, reason: string) {
         const actor = await this.actor(req, true), passwordHash = approved ? await hashPassword(token()) : "";
@@ -255,7 +252,6 @@ export class PlatformService {
     }
     async logs(req: Request, page: number) {
         await this.actor(req);
-        const items = await this.db.platformAudit.findMany({ orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 26 });
-        return { items: items.slice(0, 25), hasMore: items.length > 25 };
+        return readPage(this.db, page, tx => tx.platformAudit.count(), (tx, window) => tx.platformAudit.findMany({ ...window, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }));
     }
 }

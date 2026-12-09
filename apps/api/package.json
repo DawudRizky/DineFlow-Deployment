@@ -14,7 +14,8 @@
     "db:seed": "tsx --env-file=../../.env prisma/seed.ts",
     "db:demo": "tsx --env-file=../../.env prisma/demo.ts",
     "db:demo:geng-ayam": "tsx --env-file=../../.env prisma/geng-ayam.ts",
-    "mail:verify": "tsx --env-file=../../.env prisma/verify-mail.ts"
+    "mail:verify": "tsx --env-file=../../.env prisma/verify-mail.ts",
+    "db:seed:superadmin": "node --env-file=../../.env --import tsx prisma/platform-seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1186.0",

@@ -20,3 +20,5 @@ export * from "./reports";
 export * from "./homepage";
 export * from "./platform";
 export * from "./feedback";
+
+export * from "./pagination";

@@ -5,19 +5,18 @@ import { randomUUID } from "node:crypto";
 import { loadEnvFile } from "node:process";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { sealToken } from "../../apps/api/src/auth/link-tokens";
-import { totpCode } from "../../apps/api/src/platform/totp";
 test("superadmin provisions an account through the UI and activation never grants platform access", async ({ page, browser }) => {
     loadEnvFile(".env");
     const db = new Database(browserDatabaseUrl());
     const tag = randomUUID(), email = `admin-browser-${tag}@test.local`, userEmail = `user-browser-${tag}@test.local`, password = "Platform-browser-only-2026!", secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
     try {
         await db.platformAdmin.create({ data: { name: "Browser Platform Admin", email, passwordHash: await hashPassword(password), encryptedTotpSecret: sealToken(secret) } });
-        await page.goto("/superadmin/login");
-        await page.getByLabel("Email superadmin", { exact: true }).fill(email);
+        await page.goto("/staff/login");
+        await page.getByLabel("Email", { exact: true }).fill(email);
         await page.getByLabel("Kata sandi", { exact: true }).fill(password);
-        await page.getByLabel("Kode authenticator").fill(totpCode(secret, Math.floor(Date.now() / 30000)));
-        await page.getByRole("button", { name: "Masuk superadmin", exact: true }).click();
+        await page.getByRole("button", { name: "Masuk ke workspace", exact: true }).click();
         await expect(page).toHaveURL("/superadmin");
+        await expect(page.getByRole("navigation", { name: "Halaman accounts" }).getByRole("status")).toContainText(/dari \d+ data/);
         const staffTab = await page.context().newPage();
         try {
             await staffTab.goto("/staff/login");
@@ -68,7 +67,7 @@ test("superadmin provisions an account through the UI and activation never grant
         await page.getByRole("button", { name: "Permintaan akun", exact: true }).click();
         await expect(page.getByText(`requested-browser-${tag}@test.local`, { exact: false })).toBeVisible();
         await page.getByRole("button", { name: "Keluar superadmin" }).click();
-        await expect(page).toHaveURL("/superadmin/login");
+        await expect(page).toHaveURL("/staff/login");
         expect((await page.request.get("/api/v1/platform/accounts")).status()).toBe(401);
         await page.goto("/staff/register");
         await expect(page.getByRole("heading", { name: "Pendaftaran dikelola superadmin" })).toBeVisible();

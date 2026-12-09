@@ -1,8 +1,8 @@
 # Flowbase development
 
 Login accounts are provisioned only by superadmin. Platform dashboard/login:
-`/superadmin` and `/superadmin/login`. Owners request accounts at `/admin/staff`
-and manage membership for existing users. See [superadmin setup, MFA and recovery](docs/superadmin-implementation.md).
+`/superadmin`; all accounts log in at `/staff/login`. Owners request accounts at `/admin/staff`
+and manage membership for existing users. See [superadmin setup and recovery](docs/superadmin-implementation.md).
 
 Activation emails automatically enter the shared SMTP queue when configured;
 superadmin can resend and inspect delivery status. Manual activation links remain
@@ -197,7 +197,7 @@ Lihat [testing](docs/testing.md) untuk cakupan aktual, hasil dan checklist manua
 | DEMO_PASSWORD | Hanya perintah seed eksplisit |
 | TEST_DATABASE_URL | Override database integration, nama harus berakhiran `_test` |
 | BROWSER_TEST_DATABASE_URL | Override database fixture Playwright. Gunakan PostgreSQL lokal dengan database `dineflow` atau nama berakhiran `_test`. |
-| PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_NAME / PLATFORM_ADMIN_PASSWORD / PLATFORM_ADMIN_TOTP_SECRET | Bootstrap superadmin sekali pakai; simpan privat di luar runtime API. Bootstrap owner lama dinonaktifkan. |
+| PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_NAME / PLATFORM_ADMIN_PASSWORD | Bootstrap superadmin sekali pakai; simpan privat di luar runtime API. Bootstrap owner lama dinonaktifkan. |
 
 Sesi staf/guest memakai token acak 256-bit yang disimpan dalam database dalam bentuk hash; tidak memerlukan signing secret. Staf berlaku 8 jam, akses guest 24 jam, kode masuk meja 12 jam. Credential guest yang sesinya ditutup hanya dapat membaca pesanan sendiri sampai expiry. QR token adalah locator publik yang bisa dirotasi, bukan bukti keberadaan di restoran.
 

@@ -6,7 +6,6 @@ import { randomUUID, randomBytes } from "node:crypto";
 import { testDatabaseUrl } from "../support/database";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { sealToken } from "../../apps/api/src/auth/link-tokens";
-import { totpCode } from "../../apps/api/src/platform/totp";
 const db = new Database(testDatabaseUrl());
 const origin = "http://localhost:3134", base = "http://localhost:3135/api/v1", password = "Platform-test-only-2026!", secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 let server: ChildProcess, adminEmail: string;
@@ -31,13 +30,13 @@ before(async () => {
     throw new Error("Platform API did not start");
 });
 after(async () => { server?.kill(); await db.$disconnect(); });
-test("platform-only provisioning enforces MFA, activation, tenant isolation and immutable account history", async () => {
-    const code = totpCode(secret, Math.floor(Date.now() / 30000));
-    assert.equal((await call("/platform/login", { email: adminEmail, password, code: "000000" })).status, 401);
-    const admin = await call("/platform/login", { email: adminEmail, password, code });
+test("platform-only provisioning enforces unified login, activation, tenant isolation and immutable account history", async () => {
+    assert.equal((await call("/platform/login", { email: adminEmail, password: "invalid-password" })).status, 401);
+    const admin = await call("/auth/login", { email: adminEmail, password });
     assert.equal(admin.status, 201, JSON.stringify(admin.data));
     assert.ok(admin.cookie.startsWith("platform_admin="));
-    assert.equal((await call("/platform/login", { email: adminEmail, password, code })).status, 401);
+    assert.equal(admin.data.role, "SUPERADMIN");
+    assert.equal((await call("/auth/login", { email: adminEmail, password: "invalid-password" })).status, 401);
     assert.equal((await call("/finance/summary", undefined, admin.cookie)).status, 401);
     const email = `owner-platform-${randomUUID()}@test.local`, slug = `platform-${randomUUID()}`;
     const body = { email, name: "Platform owner", role: "OWNER", business: { name: "DATA UJI Platform", outletName: "Utama", slug } };
@@ -57,6 +56,15 @@ test("platform-only provisioning enforces MFA, activation, tenant isolation and 
     assert.equal((await call("/auth/activate", { token: raw, password })).status, 403);
     const owner = await call("/auth/login", { email, password });
     assert.equal(owner.status, 201);
+    const listed = await call(`/platform/accounts?search=${encodeURIComponent(email)}&page=999`, undefined, admin.cookie);
+    assert.equal(listed.data.total, 1);
+    assert.equal(listed.data.totalPages, 1);
+    assert.equal(listed.data.page, 1);
+    assert.equal(listed.data.items.length, 1);
+    assert.equal(listed.data.pageSize, 25);
+    const empty = await call(`/platform/accounts?search=missing-${randomUUID()}`, undefined, admin.cookie);
+    assert.equal(empty.data.total, 0);
+    assert.equal(empty.data.totalPages, 0);
     assert.equal((await call(`/platform/accounts/${created.data.id}/recovery`, {}, admin.cookie)).status, 503);
     assert.equal((await call("/platform/accounts", undefined, owner.cookie)).status, 401);
     assert.equal((await call("/platform/accounts", { ...body, email: `illegal-${randomUUID()}@test.local` }, owner.cookie)).status, 401);

@@ -1,6 +1,7 @@
+import type { PageInfo } from "./pagination";
 import { z } from "zod";
 import { roles } from "./workflow";
-export const platformLoginSchema = z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200), code: z.string().regex(/^\d{6}$/) }).strict();
+export const platformLoginSchema = z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(200) }).strict();
 export const provisionAccountSchema = z.object({
     email: z.string().trim().email().max(200), name: z.string().trim().min(1).max(80),
     role: z.enum(roles), outletId: z.string().uuid().optional(),
@@ -9,7 +10,7 @@ export const provisionAccountSchema = z.object({
 export const accountRequestSchema = z.object({ email: z.string().trim().email().max(200), name: z.string().trim().min(1).max(80), role: z.enum(roles) }).strict();
 export const accountStatusSchema = z.object({ active: z.boolean(), reason: z.string().trim().min(5).max(500) }).strict();
 export const accountActivationSchema = z.object({ token: z.string().regex(/^[a-zA-Z0-9_-]{43}$/), password: z.string().min(12).max(200) }).strict();
-export const platformPageSchema = z.object({ page: z.coerce.number().int().min(1).max(10000).default(1), search: z.string().trim().max(100).default(""), status: z.enum(["ALL", "ACTIVE", "PENDING", "INACTIVE"]).default("ALL") });
+export const platformPageSchema = z.object({ page: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1), search: z.string().trim().max(100).default(""), status: z.enum(["ALL", "ACTIVE", "PENDING", "INACTIVE"]).default("ALL") });
 export interface PlatformIdentity {
     id: string;
     name: string;
@@ -46,9 +47,8 @@ export interface PlatformAccount {
         };
     }[];
 }
-export interface PlatformAccountList {
+export interface PlatformAccountList extends PageInfo {
     items: Omit<PlatformAccount, "memberships">[];
-    hasMore: boolean;
 }
 export interface PlatformStats {
     accounts: number;

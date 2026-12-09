@@ -1,5 +1,14 @@
 # Superadmin account administration
 
+## Shared login verification (2026-12-09)
+
+At the user's request, all accounts now use `/staff/login` with email/password.
+The authenticator prompt and login requirement have been removed. Platform and
+tenant sessions/authorization remain independent. Verified locally: four targeted
+integration tests, the browser provisioning/activation/logout regression, and the
+existing local superadmin login without a code. The legacy login URL redirects.
+Earlier MFA verification entries below describe historical behavior only.
+
 ## Policy and boundaries
 
 Only platform superadmins create login identities. Public `/auth/register` is
@@ -18,23 +27,31 @@ history is not rewritten. Null creation dates on legacy users mean unknown dates
 
 ## Setup and deployment
 
+### Explicit superadmin seed
+
+Run `pnpm db:seed:superadmin` from the repository root after migrations. It reads
+the ignored root `.env` configured below. This is a separate,
+explicit host command, never part of restaurant/demo seeds or API startup.
+It reuses bootstrap validation, Argon2 hashing, transaction
+locking and audit. The first run creates the platform identity without tenant
+membership. Repeating it for the same email preserves password, status and
+sessions; a different existing administrator causes refusal. Use explicit host
+recovery below to rotate credentials. No default password is added.
+
 Back up the database before deployment. Deploy all platform/activation migrations,
 generate Prisma, build contracts, API and web, then run the CLI once on the trusted
 host. Do not seed demo users in production.
 
-Copy `.env.platform.example` to ignored `.env.platform.local`. Set an administrator
-email/name, a unique password of at least 16 characters and a cryptographically
-random 32-character base32 secret using A-Z and 2-7. Enroll that secret in an
-authenticator (SHA1, six digits, 30 seconds). Store its recovery material securely.
-Keep this private file outside source control and restrict filesystem access.
-Runtime `LINK_TOKEN_KEY` must be a secure 32-byte hex key; MFA secrets use the
-existing authenticated encryption utility and this key must be backed up securely.
+Set PLATFORM_ADMIN_EMAIL, PLATFORM_ADMIN_NAME and PLATFORM_ADMIN_PASSWORD in the ignored root `.env`. Set an administrator
+email/name and a unique password of at least 16 characters. Protect this file
+outside source control. No authenticator enrollment or code is required.
+Runtime `LINK_TOKEN_KEY` remains necessary for activation/recovery links.
 
 ```powershell
 pnpm db:generate
 pnpm db:migrate
 pnpm build
-node --env-file=.env --env-file=.env.platform.local apps/api/dist/apps/api/prisma/platform-bootstrap.js
+node --env-file=.env apps/api/dist/apps/api/prisma/platform-bootstrap.js
 ```
 
 Bootstrap serializes concurrent attempts and refuses if a platform administrator
@@ -44,19 +61,27 @@ never passed into the normal API service. In Docker, run the same compiled CLI
 through a one-off API container on the database network with the private variables
 injected by your secret manager. Do not put passwords in command-line arguments.
 
-Open `/superadmin/login`. Login requires password and TOTP. Session lifetime is
-four hours; sensitive operations require a login within the past fifteen minutes.
-TOTP codes cannot be reused, even concurrently. Origin checks, HttpOnly cookies,
-production Secure cookies and dedicated login/activation rate limits apply.
+Open `/staff/login` and enter email/password. The server recognizes platform
+identities and the page opens `/superadmin`. Legacy `/superadmin/login` redirects
+to this shared form. Platform cookies/sessions remain separate from tenant access;
+platform access never grants financial or private-file access. Session lifetime is
+four hours; sensitive operations require a login within fifteen minutes. Origin
+checks, HttpOnly cookies, production Secure cookies and login rate limits remain.
 
-Local verification created `admin@flowbase.local`. Its generated password and
-authenticator secret are in ignored `.env.platform.local`; the enrollment QR is
-`tmp/platform-setup/authenticator.png`. Both files have restricted Windows ACLs.
-They are local setup artifacts, not defaults or production credentials. Enroll MFA
-and move the bootstrap file into secure credential storage after setup. Never
-publish the enrollment QR; it contains the authenticator secret.
+Local seed configuration uses the ignored root `.env`; no separate superadmin env file is needed.
+Existing legacy MFA columns are retained to preserve schema compatibility, but
+login does not read them. Old enrollment material is no longer needed for login.
 
 ## Account operations
+
+Platform lists share `readPage` (API snapshot count + bounded query), `PageInfo`
+and `pageInfo` (contracts), and `Pagination` (web). Accounts, outlets, pending
+requests and audit return total, page, pageSize, totalPages and hasMore. Page size
+is centrally set to 25. Search/status use the same predicate for count and rows;
+out-of-range requests clamp to the last page. Empty results have zero pages.
+Counts and rows use a RepeatableRead transaction to avoid inconsistent metadata
+during concurrent writes. Only one page is loaded; total counts add a database
+query per list request. Stable ID tie-breakers keep timestamp ordering predictable.
 
 - Dashboard: counts of active, pending and inactive accounts and pending requests.
 - Accounts: server pagination of 25 records, name/email search and status filters.
@@ -94,11 +119,11 @@ publish the enrollment QR; it contains the authenticator secret.
 
 ## Recovery and rollback
 
-Host recovery requires explicit operator access, a new password/TOTP secret and
+Host recovery requires explicit operator access, a new password and
 `PLATFORM_RECOVERY_REASON` (at least ten characters) in the private file:
 
 ```powershell
-node --env-file=.env --env-file=.env.platform.local apps/api/dist/apps/api/prisma/platform-recover.js
+node --env-file=.env apps/api/dist/apps/api/prisma/platform-recover.js
 ```
 
 This rotates credentials, revokes every platform session and records host recovery.
@@ -110,8 +135,7 @@ administrator. Additional platform operators require a separately reviewed futur
 workflow; the current UI creates tenant accounts, not platform administrators.
 
 Restore encrypted database backups using the existing recovery guide. Retain the
-link encryption key; without it, existing encrypted MFA secrets cannot be opened
-and must be re-enrolled via host recovery. Old binaries would reopen registration,
+link encryption key for existing activation/recovery token delivery. Old binaries would reopen registration,
 so rolling back application code also rolls back the account-creation policy:
 keep account-creation paths blocked at the gateway until the fixed version returns.
 Do not drop platform tables as a routine rollback. Existing database backups

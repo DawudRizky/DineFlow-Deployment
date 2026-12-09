@@ -1,6 +1,7 @@
 "use client";
+import { Pagination } from "../../components/pagination";
 import { useState } from "react";
-import { platformName, roles, formatDateTime, type ActivationDelivery, type PlatformIdentity, type PlatformAccount, type PlatformAccountList, type PlatformStats, type PlatformOutlet, type PlatformRequest } from "@dineflow/contracts";
+import { platformName, roles, formatDateTime, type ActivationDelivery, type PageInfo, type PlatformIdentity, type PlatformAccount, type PlatformAccountList, type PlatformStats, type PlatformOutlet, type PlatformRequest } from "@dineflow/contracts";
 import { api, mutate } from "../../lib/api";
 import { useAction, useResource } from "../../lib/hooks";
 import { Empty, ErrorMessage, Field, Loading } from "../../components/ui";
@@ -20,15 +21,15 @@ export default function Superadmin() {
             expiresAt: string;
         }[];
     }>(ready && selected ? `/platform/accounts/${selected}` : null);
-    const outlets = useResource<{
+    const outlets = useResource<PageInfo & {
         items: PlatformOutlet[];
         hasMore: boolean;
     }>(ready && creating && !newBusiness ? `/platform/outlets?page=${outletPage}&search=${encodeURIComponent(outletSearch)}` : null);
-    const requests = useResource<{
+    const requests = useResource<PageInfo & {
         items: PlatformRequest[];
         hasMore: boolean;
     }>(ready && tab === "requests" ? `/platform/requests?page=${page}` : null);
-    const logs = useResource<{
+    const logs = useResource<PageInfo & {
         items: {
             id: string;
             actorId: string;
@@ -44,7 +45,7 @@ export default function Superadmin() {
     if (identity.loading)
         return <Loading />;
     if (!identity.data)
-        return <main className="login-form"><h1>Superadmin</h1><ErrorMessage message={identity.error}/><Link href="/superadmin/login">Login superadmin</Link></main>;
+        return <main className="login-form"><h1>Superadmin</h1><ErrorMessage message={identity.error}/><Link href="/staff/login">Masuk</Link></main>;
     const date = (v: string | null) => v ? formatDateTime(v) : "Belum tercatat";
     async function runAccount(kind: "activation" | "revoke" | "status") {
         if (!details.data)
@@ -69,14 +70,14 @@ export default function Superadmin() {
         });
     }
     return <div className="flowbase-app"><main className="platform-dashboard">
-    <header className="page-heading"><div><span className="eyebrow">ADMINISTRASI PLATFORM</span><h1>{platformName} Superadmin</h1><p>{identity.data.name} · {identity.data.email}</p></div><button className="button secondary" onClick={() => void action.run(async () => { await mutate("/platform/logout"); window.location.assign("/superadmin/login"); })}>Keluar superadmin</button></header>
+    <header className="page-heading"><div><span className="eyebrow">ADMINISTRASI PLATFORM</span><h1>{platformName} Superadmin</h1><p>{identity.data.name} · {identity.data.email}</p></div><button className="button secondary" onClick={() => void action.run(async () => { await mutate("/platform/logout"); window.location.assign("/staff/login"); })}>Keluar superadmin</button></header>
     {stats.data && <section className="panel"><div className="actions"><span>Total akun: {stats.data.accounts}</span><span>Aktif: {stats.data.active}</span><span>Menunggu aktivasi: {stats.data.pending}</span><span>Nonaktif: {stats.data.inactive}</span><span>Permintaan: {stats.data.requests}</span></div></section>}
     <nav className="actions" aria-label="Menu superadmin">{[["accounts", "Akun pengguna"], ["requests", "Permintaan akun"], ["audit", "Audit platform"]].map(([value, label]) => <button key={value} className={`button ${tab === value ? "" : "secondary"}`} onClick={() => { setTab(value); setPage(1); setSelected(""); setLink(""); setMessage(""); }}>{label}</button>)}</nav>
     <ErrorMessage message={action.error || mail.error || stats.error || accounts.error || details.error || outlets.error || requests.error || logs.error}/>{message && <p className="success" role="status">{message}</p>}
     {tab === "accounts" && <>
       <section className="panel"><form className="inline-form" onSubmit={e => { e.preventDefault(); setPage(1); setSearch(String(new FormData(e.currentTarget).get("search") ?? "")); }}><Field label="Cari akun"><input name="search" maxLength={100} placeholder="Nama atau email"/></Field><Field label="Status akun"><select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}><option value="ALL">Semua</option><option value="ACTIVE">Aktif</option><option value="PENDING">Menunggu aktivasi</option><option value="INACTIVE">Nonaktif</option></select></Field><button className="button secondary">Cari</button><button type="button" className="button" onClick={() => setCreating(!creating)}>{creating ? "Tutup formulir" : "Tambah akun"}</button></form></section>
       {creating && <section className="panel"><h2>Buat akun pengguna</h2><p>{mail.data?.available ? "Email aktivasi otomatis masuk antrean setelah akun dibuat." : "SMTP belum tersedia. Buat tautan aktivasi manual setelah menyimpan akun."}</p><Field label="Bisnis baru"><input type="checkbox" checked={newBusiness} onChange={e => setNewBusiness(e.target.checked)}/></Field>
-        {!newBusiness && <><form className="inline-form" onSubmit={e => { e.preventDefault(); setOutletSearch(String(new FormData(e.currentTarget).get("search") ?? "")); setOutletPage(1); }}><Field label="Cari outlet"><input name="search" maxLength={100}/></Field><button className="button secondary">Cari outlet</button></form><div className="actions"><button className="text-button" disabled={outletPage === 1} onClick={() => setOutletPage(outletPage - 1)}>Outlet sebelumnya</button><span>Halaman {outletPage}</span><button className="text-button" disabled={!outlets.data?.hasMore} onClick={() => setOutletPage(outletPage + 1)}>Outlet berikutnya</button></div></>}
+        {!newBusiness && <><form className="inline-form" onSubmit={e => { e.preventDefault(); setOutletSearch(String(new FormData(e.currentTarget).get("search") ?? "")); setOutletPage(1); }}><Field label="Cari outlet"><input name="search" maxLength={100}/></Field><button className="button secondary">Cari outlet</button></form><Pagination data={outlets.data} loading={outlets.loading} onPageChange={setOutletPage} label="outlets"/></>}
         <form key={String(newBusiness)} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; void action.run(async () => { const result = await mutate<{
                 id: string;
             }>("/platform/accounts", { email: f.get("email"), name: f.get("name"), role: newBusiness ? "OWNER" : f.get("role"), ...(newBusiness ? { business: { name: f.get("businessName"), outletName: f.get("outletName"), slug: f.get("slug") } } : { outletId: f.get("outletId") }) }); setSelected(result.id); setLink(""); setMessage(mail.data?.available ? "Akun dibuat dan aktivasi masuk antrean email. Periksa status pada detail akun." : "Akun dibuat. Buat tautan aktivasi manual dari detail akun."); form.reset(); setCreating(false); }); }}><div className="form-grid"><Field label="Nama pengguna"><input name="name" required maxLength={80}/></Field><Field label="Email pengguna"><input name="email" type="email" required maxLength={200}/></Field>{newBusiness ? <><Field label="Nama bisnis"><input name="businessName" required maxLength={100}/></Field><Field label="Nama outlet"><input name="outletName" required maxLength={100}/></Field><Field label="Slug outlet"><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={3} maxLength={60}/></Field></> : <><Field label="Outlet tujuan"><select name="outletId" required defaultValue=""><option value="" disabled>Pilih outlet</option>{outlets.data?.items.map(o => <option key={o.id} value={o.id}>{o.organization.name} / {o.name}</option>)}</select></Field><Field label="Peran awal"><select name="role">{roles.map(r => <option key={r}>{r}</option>)}</select></Field></>}</div><button className="button" disabled={action.busy || (!newBusiness && !outlets.data?.items.length)}>Buat akun menunggu aktivasi</button></form></section>}
@@ -94,7 +95,7 @@ export default function Superadmin() {
         setLink("");
     } }); }}>{approved ? "Setujui" : "Tolak"}</button>)}</div></article>)}{!requests.data?.items.length && <Empty>Tidak ada permintaan tertunda.</Empty>}</section>)}
     {tab === "audit" && (logs.loading ? <Loading /> : <section className="panel table-scroll"><h2>Audit platform</h2><table><thead><tr><th>Waktu</th><th>Tindakan</th><th>Aktor</th><th>Target</th><th>Alasan</th></tr></thead><tbody>{logs.data?.items.map(l => <tr key={l.id}><td>{date(l.createdAt)}</td><td>{l.action}</td><td>{l.actorId}</td><td>{l.entityId}</td><td>{l.reason ?? "—"}</td></tr>)}</tbody></table></section>)}
-    <div className="actions"><button className="button secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Sebelumnya</button><span>Halaman {page}</span><button className="button secondary" disabled={!(tab === "accounts" ? accounts.data : tab === "requests" ? requests.data : logs.data)?.hasMore} onClick={() => setPage(page + 1)}>Berikutnya</button></div>
+    <Pagination data={tab === "accounts" ? accounts.data : tab === "requests" ? requests.data : logs.data} loading={tab === "accounts" ? accounts.loading : tab === "requests" ? requests.loading : logs.loading} onPageChange={setPage} label={tab}/>
   </main></div>;
 }
 

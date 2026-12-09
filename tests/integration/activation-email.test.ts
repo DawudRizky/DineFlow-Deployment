@@ -6,7 +6,6 @@ import { Database } from "../../apps/api/src/core/database";
 import { AccountMailWorker } from "../../apps/api/src/auth/account-mail.worker";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { sealToken, openToken } from "../../apps/api/src/auth/link-tokens";
-import { totpCode } from "../../apps/api/src/platform/totp";
 import { testDatabaseUrl } from "../support/database";
 import { smtpReceiver, resetTokenFromMail } from "../support/smtp";
 const db = new Database(testDatabaseUrl());
@@ -31,7 +30,7 @@ before(async () => {
     catch {
         return false;
     } });
-    const login = await call("/platform/login", { email, password, code: totpCode(secret, Math.floor(Date.now() / 30000)) }, "");
+    const login = await call("/platform/login", { email, password }, "");
     assert.equal(login.status, 201);
     cookie = login.cookie;
 });
