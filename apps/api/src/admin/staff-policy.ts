@@ -1,4 +1,4 @@
-import type { Prisma, User } from "@prisma/client";
+import type { Prisma, User } from "../generated/prisma/client";
 import { ensure } from "../core/commands";
 
 // Caller must invoke this inside the same serializable transaction as its update.

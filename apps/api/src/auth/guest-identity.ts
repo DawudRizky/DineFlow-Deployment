@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { hash } from "../core/commands";
 
 /** Shared by HTTP, socket and join reuse; expiry is exclusive. */

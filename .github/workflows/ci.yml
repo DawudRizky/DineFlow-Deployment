@@ -16,7 +16,7 @@ jobs:
           --health-interval 5s --health-retries 10
     env:
       DEMO_PASSWORD: DineFlow-local-demo-2026!
-      TEST_DATABASE_URL: postgresql://dineflow:local-development-only@localhost:55439/dineflow_test
+      TEST_DATABASE_URL: postgresql://dineflow:local-development-only@127.0.0.1:55439/dineflow_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -32,7 +32,7 @@ jobs:
           DEMO_PASSWORD: GengAyam-demo-2026!
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: PGPASSWORD=local-development-only createdb -h localhost -p 55439 -U dineflow dineflow_test
-      - run: DATABASE_URL="$TEST_DATABASE_URL" node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
+      - run: DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
       - run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

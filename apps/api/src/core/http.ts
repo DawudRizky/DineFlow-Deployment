@@ -6,7 +6,7 @@ import {
   ExceptionFilter,
   HttpException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -53,6 +53,7 @@ export class Errors implements ExceptionFilter {
           requestId,
           route: req.route?.path ?? "unmatched",
           error: error instanceof Error ? error.name : "UnknownError",
+          ...(error instanceof Prisma.PrismaClientKnownRequestError ? { code: error.code } : {}),
         }),
       );
     res.status(status).json({ error: { status, detail, requestId } });

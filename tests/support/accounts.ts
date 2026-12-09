@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../apps/api/src/generated/prisma/client";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { registerSchema } from "../../packages/contracts/src";
 // Explicit fixture provisioning, never an application endpoint or runtime bypass.

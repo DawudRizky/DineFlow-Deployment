@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
+import { browserDatabaseUrl } from "../support/database";
 import { randomUUID } from "node:crypto";
 import { loadEnvFile } from "node:process";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
@@ -7,7 +8,7 @@ import { sealToken } from "../../apps/api/src/auth/link-tokens";
 import { totpCode } from "../../apps/api/src/platform/totp";
 test("superadmin provisions an account through the UI and activation never grants platform access", async ({ page, browser }) => {
     loadEnvFile(".env");
-    const db = new PrismaClient({ datasources: { db: { url: "postgresql://dineflow:local-development-only@localhost:55439/dineflow" } } });
+    const db = new Database(browserDatabaseUrl());
     const tag = randomUUID(), email = `admin-browser-${tag}@test.local`, userEmail = `user-browser-${tag}@test.local`, password = "Platform-browser-only-2026!", secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
     try {
         await db.platformAdmin.create({ data: { name: "Browser Platform Admin", email, passwordHash: await hashPassword(password), encryptedTotpSecret: sealToken(secret) } });

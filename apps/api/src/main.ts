@@ -13,6 +13,7 @@ import { runtimeConfiguration } from "./core/environment";
 import { AppModule } from "./app.module";
 import { Errors } from "./core/http";
 import { isTrustedOrigin } from "./core/origins";
+import { measureRequest } from "./core/performance";
 async function main() {
   const env = runtimeConfiguration(process.env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -20,6 +21,7 @@ async function main() {
   });
   app.setGlobalPrefix(API_PREFIX.slice(1), { exclude: [{ path: "uploads/:key", method: RequestMethod.ALL }] });
   app.set("trust proxy", env.trustProxy);
+  app.use(API_PREFIX, measureRequest);
   app.use(helmet());
   app.use(cookieParser());
   app.use(

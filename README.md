@@ -171,8 +171,8 @@ pnpm typecheck
 pnpm test
 pnpm build
 docker compose exec -T postgres createdb -U dineflow dineflow_test
-$env:DATABASE_URL = 'postgresql://dineflow:local-development-only@localhost:55439/dineflow_test'
-node apps/api/node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
+$env:DATABASE_URL = 'postgresql://dineflow:local-development-only@127.0.0.1:55439/dineflow_test'
+pnpm db:migrate
 Remove-Item Env:DATABASE_URL
 pnpm test:integration
 # Di terminal lain: pnpm dev; Chrome harus tersedia untuk browser test
@@ -196,6 +196,7 @@ Lihat [testing](docs/testing.md) untuk cakupan aktual, hasil dan checklist manua
 | UPLOAD_DIR | Direktori persisten gambar; relatif terhadap working directory API |
 | DEMO_PASSWORD | Hanya perintah seed eksplisit |
 | TEST_DATABASE_URL | Override database integration, nama harus berakhiran `_test` |
+| BROWSER_TEST_DATABASE_URL | Override database fixture Playwright. Gunakan PostgreSQL lokal dengan database `dineflow` atau nama berakhiran `_test`. |
 | PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_NAME / PLATFORM_ADMIN_PASSWORD / PLATFORM_ADMIN_TOTP_SECRET | Bootstrap superadmin sekali pakai; simpan privat di luar runtime API. Bootstrap owner lama dinonaktifkan. |
 
 Sesi staf/guest memakai token acak 256-bit yang disimpan dalam database dalam bentuk hash; tidak memerlukan signing secret. Staf berlaku 8 jam, akses guest 24 jam, kode masuk meja 12 jam. Credential guest yang sesinya ditutup hanya dapat membaca pesanan sendiri sampai expiry. QR token adalah locator publik yang bisa dirotasi, bukan bukti keberadaan di restoran.

@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { authCookies } from "../auth/identity-policy";
 import { resolveGuest } from "../auth/guest-identity";
 import {

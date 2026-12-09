@@ -7,7 +7,7 @@ import { ensureOwnerRemains } from "../../apps/api/src/admin/staff-policy";
 
 test("concurrent owner removal cannot leave an outlet without an active owner", async () => {
   const url = testDatabaseUrl();
-  const db = new Database({ datasources: { db: { url } } });
+  const db = new Database(url);
   try {
     const organization = await db.organization.create({
       data: { name: "Owner policy test" },

@@ -3,7 +3,7 @@ import type {
   KitchenOrderLine,
   OrderStatus,
 } from "@dineflow/contracts";
-import type { OrderLine } from "@prisma/client";
+import type { OrderLine } from "../generated/prisma/client";
 export function kitchenLines(lines: OrderLine[]): KitchenOrderLine[] {
   return lines.map((line) => ({
     id: line.id,

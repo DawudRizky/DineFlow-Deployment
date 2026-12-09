@@ -16,7 +16,6 @@ COPY tsconfig*.json ./
 COPY apps ./apps
 COPY packages ./packages
 COPY scripts ./scripts
-RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm --filter @dineflow/api exec prisma generate
 RUN pnpm build
 
 FROM base AS runtime

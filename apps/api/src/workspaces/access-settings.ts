@@ -3,7 +3,7 @@ import {
   type invitationAccessSchema,
   type z,
 } from "@dineflow/contracts";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { ensure } from "../core/commands";
 export async function validateAccessSettings(
   tx: Prisma.TransactionClient,

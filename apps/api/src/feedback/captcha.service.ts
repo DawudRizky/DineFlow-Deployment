@@ -1,6 +1,6 @@
 import { ForbiddenException,Injectable,ServiceUnavailableException } from "@nestjs/common";
 import {createHash} from "node:crypto";
-import type {Prisma} from "@prisma/client";
+import type {Prisma} from "../generated/prisma/client";
 import {hash} from "../core/commands";
 export interface CaptchaProof {tokenHash:string;expiresAt:Date}
 export function captchaConfiguration(env=process.env) {

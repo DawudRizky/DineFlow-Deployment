@@ -1,13 +1,13 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import { randomUUID, randomBytes } from "node:crypto";
 import { testDatabaseUrl } from "../support/database";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { sealToken } from "../../apps/api/src/auth/link-tokens";
 import { totpCode } from "../../apps/api/src/platform/totp";
-const db = new PrismaClient({ datasources: { db: { url: testDatabaseUrl() } } });
+const db = new Database(testDatabaseUrl());
 const origin = "http://localhost:3134", base = "http://localhost:3135/api/v1", password = "Platform-test-only-2026!", secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 let server: ChildProcess, adminEmail: string;
 async function call(path: string, body?: unknown, cookie = "", key = randomUUID(), method?: string) {

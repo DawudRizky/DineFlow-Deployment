@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { ForbiddenException } from "@nestjs/common";
 import type { Identity } from "../auth/auth";
 export async function requireOutletOwner(

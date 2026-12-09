@@ -1,9 +1,11 @@
 generator client {
- provider = "prisma-client-js"
+ provider = "prisma-client"
+ output = "../src/generated/prisma"
+ moduleFormat = "cjs"
+ importFileExtension = "js"
 }
 datasource db {
  provider = "postgresql"
- url = env("DATABASE_URL")
 }
 // Platform administrators have no implicit tenant membership or financial access.
 model PlatformAdmin {
@@ -485,6 +487,7 @@ model LedgerEntry {
  account FinancialAccount @relation(fields:[accountId,outletId,organizationId],references:[id,outletId,organizationId],onDelete:Restrict,onUpdate:NoAction)
  amount BigInt
  @@index([accountId,journalId])
+ @@index([journalId])
 }
 
 model PaymentAccountMapping {

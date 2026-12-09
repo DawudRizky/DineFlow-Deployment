@@ -42,6 +42,33 @@ Only additive migrations; backfill legacy outlet memberships from existing users
 
 Acceptance: cross-business/outlet references fail; membership changes invalidate access; idempotent retries post once; concurrent debits cannot violate nonnegative policy; transfers balance and do not create revenue; clearing settlements move gross funds and expense fees without new sales; reversals retain history; dashboard reconciles to entries. Existing POS and print workflows must pass regression tests. No deployment or claim of full SaaS production readiness is implied by this phase.
 
+### Prisma ORM 7
+
+The API and database fixtures share one `Database` constructor backed by
+`@prisma/adapter-pg`. The Prisma generator emits a CommonJS client for the
+existing NestJS build. Client generation runs in the API build without
+connecting to PostgreSQL. The CLI reads its migration URL from
+`apps/api/prisma.config.ts`, and the runtime reads the same
+`DATABASE_URL` variable when it creates the adapter.
+
+Each API process has one PostgreSQL pool with a default limit of 10
+connections, a 5-second connection timeout and a 300-second idle timeout.
+Existing `connection_limit` and `connect_timeout` URL settings override
+the first two defaults. Size the pool against concurrent workload on the
+target VPS. The ORM upgrade requires no database model changes or rewrite
+of the existing migration history.
+
+Serializable retries cover PostgreSQL serialization failures and deadlocks
+whether the adapter throws directly or Prisma wraps the SQLSTATE in a raw
+query error. Idempotency still uses the same database constraints and
+transaction boundaries.
+
+Run `pnpm db:generate` to refresh editor types after schema changes and
+`pnpm db:migrate` to apply pending SQL migrations. Keep VS Code's Prisma
+language server on Prisma 7 for this workspace. The official
+[Prisma 7 upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7)
+describes the generator and connection-pool changes.
+
 ## Entity relationships
 
 ```mermaid

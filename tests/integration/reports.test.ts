@@ -3,12 +3,10 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import { businessDate, brandingSchema, defaultHomepage, defaultDashboardLayout } from "../../packages/contracts/src";
 import { testDatabaseUrl } from "../support/database";
-const db = new PrismaClient({
-  datasources: { db: { url: testDatabaseUrl() } },
-});
+const db = new Database(testDatabaseUrl());
 let server: ChildProcess;
 let output = "";
 const origin = "http://localhost:3130";
@@ -389,6 +387,53 @@ test("consolidated cashflow reconciles every selected outlet using one organizat
     [a],
   );
   assert.equal((await request("/auth/me", undefined, ac)).data.outletId, a);
+  if (process.env.FINANCE_LOAD_PROBE === "1") {
+    for (const outletId of [a, b]) {
+      const journal = await db.journal.findFirstOrThrow({
+        where: { outletId, classification: outletId === b ? "SALES" : "INCOME" },
+        select: { id: true },
+      });
+      await db.$executeRaw`
+        WITH fixture AS (
+          INSERT INTO "Journal" (id,"organizationId","outletId",classification,description,"effectiveAt","createdBy")
+          SELECT gen_random_uuid(),j."organizationId",j."outletId",j.classification,
+            'Load probe',j."effectiveAt",j."createdBy"
+          FROM "Journal" j CROSS JOIN generate_series(1,9500)
+          WHERE j.id = ${journal.id}::uuid
+          RETURNING id,"organizationId","outletId"
+        )
+        INSERT INTO "LedgerEntry" (id,"organizationId","outletId","journalId","accountId",amount)
+        SELECT gen_random_uuid(),f."organizationId",f."outletId",f.id,e."accountId",e.amount
+        FROM fixture f CROSS JOIN "LedgerEntry" e WHERE e."journalId" = ${journal.id}::uuid`;
+    }
+    await select(a);
+    const outputStart = output.length;
+    const baseline = await request(`/finance/summary?${q}`, undefined, c);
+    assert.equal(baseline.status, 200);
+    const paths = [
+      `/finance/transactions?${q}&page=180`,
+      `/finance/consolidated?${q}&outlets=${a},${b}`,
+      ...Array<string>(3).fill(`/finance/export?${q}`),
+    ];
+    const results = await Promise.all(paths.map(async (path) => {
+      const started = performance.now();
+      const result = await request(path, undefined, c);
+      return { path: path.split("?")[0], status: result.status, durationMs: Math.round(performance.now() - started), data: result.data };
+    }));
+    console.info("FINANCE_LOAD_PROBE", JSON.stringify({
+      requests: results.map(({ path, status, durationMs }) => ({ path, status, durationMs })),
+      samples: output.slice(outputStart).split(/\r?\n/)
+        .filter((line) => line.startsWith('{"event":"api.performance",'))
+        .map((line) => { const { route, rssMiB } = JSON.parse(line); return { route, rssMiB }; }),
+    }));
+    for (const { path, status } of results) {
+      assert.equal(status, 200, path + "\n" + output.slice(outputStart));
+    }
+    assert.equal(results[0].data.items.length, 50);
+    const firstOutlet = results[1].data.outlets.find((outlet: { id: string }) => outlet.id === a);
+    assert.equal(firstOutlet.metrics.closing, baseline.data.closing);
+    for (const row of results.slice(2)) assert.ok(row.data.count >= 9500);
+  }
 });
 
 

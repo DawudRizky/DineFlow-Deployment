@@ -9,7 +9,7 @@ import { gengAyamDemo } from "../../apps/api/prisma/geng-ayam-config";
 import { businessDate, type StaffIdentity } from "../../packages/contracts/src";
 import { testDatabaseUrl } from "../support/database";
 test("Geng Ayam seed creates isolated staff, balanced cashflow, refund and private evidence and preserves reruns", async () => {
-  const db = new Database({ datasources: { db: { url: testDatabaseUrl() } } });
+  const db = new Database(testDatabaseUrl());
   try {
     const result = await seedGengAyam(
       db,

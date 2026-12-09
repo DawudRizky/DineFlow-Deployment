@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../src/core/database";
 import { seedDemoShop } from "./demo-shop";
 import { basicDemo } from "./demo-config";
 import { requireDemoPassword } from "./demo-policy";
-const db = new PrismaClient();
+const db = new Database();
 async function main() {
   const result = await seedDemoShop(db, requireDemoPassword(), basicDemo);
   console.log(result.created ? "Synthetic demo created." : "Demo exists; only missing demo images refreshed.");

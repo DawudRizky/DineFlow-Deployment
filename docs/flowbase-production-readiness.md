@@ -34,7 +34,7 @@ docker compose --project-name flowbase --env-file /secure/.env.production -f com
 docker compose --project-name flowbase --env-file /secure/.env.production -f compose.production.yaml -f compose.https.yaml build api web
 docker compose --project-name flowbase --env-file /secure/.env.production -f compose.production.yaml -f compose.https.yaml up -d --wait postgres
 # Take an encrypted backup first when upgrading an existing database.
-docker compose --project-name flowbase --env-file /secure/.env.production -f compose.production.yaml -f compose.https.yaml run --rm --no-deps api node node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
+docker compose --project-name flowbase --env-file /secure/.env.production -f compose.production.yaml -f compose.https.yaml run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js migrate deploy --config apps/api/prisma.config.ts
 docker compose --project-name flowbase --env-file /secure/.env.production -f compose.production.yaml -f compose.https.yaml up -d --wait
 ```
 

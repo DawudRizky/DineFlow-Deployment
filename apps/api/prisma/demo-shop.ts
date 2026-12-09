@@ -1,7 +1,7 @@
 import { demoMenu, type DemoMenuKey } from "./demo-menu";
 import { requireDemoPassword } from "./demo-policy";
 import { demoMarkers, type DemoShopConfig } from "./demo-config";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../src/generated/prisma/client";
 import { token } from "../src/core/commands";
 import { hashPassword } from "../src/auth/passwords";
 import { seedAssets } from "./demo-assets";

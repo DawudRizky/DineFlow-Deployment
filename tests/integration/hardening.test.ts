@@ -3,11 +3,9 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import { testDatabaseUrl } from "../support/database";
-const db = new PrismaClient({
-  datasources: { db: { url: testDatabaseUrl() } },
-});
+const db = new Database(testDatabaseUrl());
 let server: ChildProcess;
 let output = "";
 const origin = "http://localhost:3140";

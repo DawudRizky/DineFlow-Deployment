@@ -1,6 +1,6 @@
 "use client";
 import { tableLimits, type StaffIdentity, type Workspace, type Table } from "@dineflow/contracts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorMessage, Field, Loading } from "../../../components/ui";
 import { api, mutate } from "../../../lib/api";
 import { useAction, useResource } from "../../../lib/hooks";
@@ -20,24 +20,40 @@ export default function TablesAdmin() {
     label: string;
     isTable: boolean;
   }[] } | null>(null);
-  const codes = batch?.scope === scope ? batch.codes : [];
+  const activeBatch = batch?.scope === scope ? batch : null;
+  if (batch && !activeBatch) setBatch(null);
+  const generation = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    generation.current?.abort();
+  }, [scope]);
+  useEffect(() => () => {
+    activeBatch?.codes.forEach((code) => URL.revokeObjectURL(code.image));
+  }, [activeBatch]);
   async function show(tables?: Table[]) {
     if (!outlet) return;
     await qrAction.run(async () => {
-    const QRCode = (await import("qrcode")).default;
-    const codes = [];
-    for (const t of tables ?? [undefined]) {
-    const url = `${location.origin}/m/${outlet.slug}${t ? `/t/${t.token}` : ""}#catalog`;
-    codes.push({
-      url,
-      label: t?.label ?? "toko",
-      isTable: !!t,
-      image: await QRCode.toDataURL(url, { width: 600, margin: 3 }),
-    });
-    }
-    setBatch({ scope, codes });
+      const controller = new AbortController();
+      generation.current = controller;
+      const { signal } = controller;
+      const QRCode = (await import("qrcode")).default;
+      const canvas = document.createElement("canvas");
+      const images = [];
+      for (const t of tables ?? [undefined]) {
+        if (signal.aborted) return;
+        const url = `${location.origin}/m/${outlet.slug}${t ? `/t/${t.token}` : ""}#catalog`;
+        await QRCode.toCanvas(canvas, url, { width: 600, margin: 3 });
+        const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!png) throw new Error("Gambar QR tidak dapat dibuat");
+        images.push({ url, label: t?.label ?? "toko", isTable: !!t, png });
+      }
+      if (signal.aborted) return;
+      setBatch({
+        scope,
+        codes: images.map(({ png, ...code }) => ({ ...code, image: URL.createObjectURL(png) })),
+      });
     });
   }
+  const codes = activeBatch?.codes ?? [];
   return (
     <>
       <div className="page-heading">

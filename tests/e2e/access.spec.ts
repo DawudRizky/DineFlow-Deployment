@@ -1,7 +1,8 @@
 import { registerFixture, availableBrowserAccount } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
+import { browserDatabaseUrl } from "../support/database";
 const password = "Flowbase-browser-access-2026!";
 const origin = "http://localhost:3000";
 async function register(request: import("@playwright/test").APIRequestContext) {
@@ -185,13 +186,7 @@ test("password recovery explains unavailable SMTP and the reset form consumes a 
   }
   // Only a synthetic, just-registered user in the explicit local demo database is touched.
   // SMTP delivery is verified separately against a real local SMTP receiver in integration tests.
-  const db = new PrismaClient({
-    datasources: {
-      db: {
-        url: "postgresql://dineflow:local-development-only@localhost:55439/dineflow",
-      },
-    },
-  });
+  const db = new Database(browserDatabaseUrl());
   const raw = randomBytes(32).toString("base64url");
   try {
     const fixture = await db.user.findUniqueOrThrow({

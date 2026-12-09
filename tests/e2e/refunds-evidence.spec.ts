@@ -1,6 +1,7 @@
 import { registerFixture } from "../support/browser-accounts";
 import { test, expect } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
+import { browserDatabaseUrl } from "../support/database";
 import { randomUUID } from "node:crypto";
 test("partial refund, private proof download and full refund remain visible without changing original receipt", async ({
   page,
@@ -24,13 +25,7 @@ test("partial refund, private proof download and full refund remain visible with
     slug: `refund-${tag}`,
     businessType: "GENERAL",
   });
-  const db = new PrismaClient({
-    datasources: {
-      db: {
-        url: "postgresql://dineflow:local-development-only@localhost:55439/dineflow",
-      },
-    },
-  });
+  const db = new Database(browserDatabaseUrl());
   let itemId: string;
   try {
     const user = await db.user.findUniqueOrThrow({ where: { id: owner.id } });

@@ -5,11 +5,12 @@ import { io } from "socket.io-client";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, ChildProcess } from "node:child_process";
+import { createInterface } from "node:readline";
 import { randomUUID, createHash } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import argon2 from "argon2";
 const databaseUrl = testDatabaseUrl();
-const db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+const db = new Database(databaseUrl);
 const origin = "http://localhost:3100";
 const base = "http://localhost:3101/api/v1";
 let server: ChildProcess;
@@ -168,6 +169,11 @@ before(async () => {
   server.stdout?.on("data", (c) => {
     output += String(c);
   });
+  if (server.stdout && Number(process.env.API_PERFORMANCE_SAMPLE_RATE) > 0) {
+    createInterface({ input: server.stdout }).on("line", (line) => {
+      if (/^\{"event":"(?:api|outbox)\.performance",/.test(line)) console.info(line);
+    });
+  }
   server.stderr?.on("data", (c) => {
     output += String(c);
   });

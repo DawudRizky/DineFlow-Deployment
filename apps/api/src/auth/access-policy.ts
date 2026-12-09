@@ -4,7 +4,7 @@ import {
   type AccessPolicy,
   type Permission,
 } from "@dineflow/contracts";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import type { Identity } from "./auth";
 export async function currentAccess(
   tx: Pick<Prisma.TransactionClient, "membership">,

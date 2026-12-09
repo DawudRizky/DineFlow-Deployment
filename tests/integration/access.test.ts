@@ -3,13 +3,11 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import { businessDate } from "../../packages/contracts/src";
 import { testDatabaseUrl } from "../support/database";
 import { smtpReceiver, resetTokenFromMail } from "../support/smtp";
-const db = new PrismaClient({
-  datasources: { db: { url: testDatabaseUrl() } },
-});
+const db = new Database(testDatabaseUrl());
 const origin = "http://localhost:3110";
 const base = "http://localhost:3111/api/v1";
 const password = "Flowbase-access-test-2026!";

@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
+import { browserDatabaseUrl } from "./database";
 import type { APIRequestContext } from "@playwright/test";
 import { ownerFixture, availableAccountFixture } from "./accounts";
 export async function availableBrowserAccount(email: string, password: string) {
-    const db = new PrismaClient({ datasources: { db: { url: "postgresql://dineflow:local-development-only@localhost:55439/dineflow" } } });
+    const db = new Database(browserDatabaseUrl());
     try {
         await availableAccountFixture(db, email, password);
     }
@@ -14,7 +15,7 @@ export async function registerFixture(request: APIRequestContext, options: {
     data: unknown;
     headers?: Record<string, string>;
 }) {
-    const db = new PrismaClient({ datasources: { db: { url: "postgresql://dineflow:local-development-only@localhost:55439/dineflow" } } });
+    const db = new Database(browserDatabaseUrl());
     try {
         const credentials = await ownerFixture(db, options.data);
         return request.post("/api/v1/auth/login", { headers: { Origin: "http://localhost:3000" }, data: credentials });

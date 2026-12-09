@@ -23,8 +23,13 @@ export function subscribeLive(listener: () => Promise<void>) {
     void import("socket.io-client").then(({ io }) => {
       if (!listeners.size || socket) return;
       socket = io({ path: "/socket.io", transports: ["polling", "websocket"] });
+      let connectedBefore = false;
       socket.on("change", refresh);
-      socket.on("connect", refresh);
+      socket.on("connect", () => {
+        // Initial reads and the fallback clock already cover the first connection.
+        if (connectedBefore) refresh();
+        connectedBefore = true;
+      });
     });
     timer = setInterval(refresh, 8000);
     document.addEventListener("visibilitychange", refresh);

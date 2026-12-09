@@ -4,7 +4,7 @@ import {
   ConflictException,
   Injectable,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { createHash, randomBytes } from "node:crypto";
 import { Database } from "./database";
 export const token = () => randomBytes(32).toString("base64url");

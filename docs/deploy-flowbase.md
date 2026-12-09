@@ -127,8 +127,8 @@ dcprod build api web
 dcprod up -d --wait postgres
 
 # Jika database sudah berisi data: backup terenkripsi dahulu, lihat bagian 7.
-dcprod run --rm --no-deps api node node_modules/prisma/build/index.js \
-  migrate deploy --schema apps/api/prisma/schema.prisma
+dcprod run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js \
+  migrate deploy --config apps/api/prisma.config.ts
 
 dcprod up -d --wait
 dcprod ps
@@ -211,8 +211,8 @@ node --env-file="$FLOWBASE_STAGE_ENV_FILE" scripts/check-production.mjs
 dcstage config --quiet
 dcstage build api web
 dcstage up -d --wait postgres
-dcstage run --rm --no-deps api node node_modules/prisma/build/index.js \
-  migrate deploy --schema apps/api/prisma/schema.prisma
+dcstage run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js \
+  migrate deploy --config apps/api/prisma.config.ts
 
 read -r -s -p 'Password dummy staging (minimal 12 karakter): ' DEMO_PASSWORD
 printf '\n'
@@ -277,8 +277,8 @@ Pada insiden nyata, hentikan penulisan, pertahankan volume lama, restore ke proj
 
 ```bash
 dcprod build api web
-dcprod run --rm --no-deps api node node_modules/prisma/build/index.js \
-  migrate deploy --schema apps/api/prisma/schema.prisma
+dcprod run --rm --no-deps api node apps/api/node_modules/prisma/build/index.js \
+  migrate deploy --config apps/api/prisma.config.ts
 dcprod up -d --wait
 dcprod ps
 curl --fail https://kas.domain-anda.com/api/v1/health/ready

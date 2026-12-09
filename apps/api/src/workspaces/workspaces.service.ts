@@ -11,7 +11,7 @@ import {
 import { requireOutletOwner } from "./owner-access";
 import { requireBusinessImages } from "../uploads/image-ownership";
 import { validateAccessSettings } from "./access-settings";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { Database } from "../core/database";
 import { Commands, audit, ensure, hash } from "../core/commands";
 import { Identity } from "../auth/auth";

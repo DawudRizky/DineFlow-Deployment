@@ -41,7 +41,7 @@ Satu link toko sudah cukup untuk semua pilihan. Daftar publik hanya berisi ID da
 
 `20261203093000_flexible_ordering` mengizinkan relasi meja kosong, mengubah default ke pemesanan tanpa kode, dan mengaktifkan default sederhana pada outlet yang sudah ada. Owner dapat mengaktifkan kembali pembatasan kode melalui pengaturan. Tidak ada penghapusan meja, pesanan, pembayaran atau histori.
 
-Saat upgrade lokal, jalankan `pnpm db:generate` dan `pnpm db:migrate`. Pada Windows, hentikan server dev sebelum generate bila DLL Prisma sedang dipakai. Database dan gambar tidak perlu direset.
+Saat upgrade lokal, jalankan `pnpm db:generate` dan `pnpm db:migrate`. Database dan gambar tidak perlu direset.
 
 ## Cakupan pengujian
 

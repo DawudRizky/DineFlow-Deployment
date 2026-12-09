@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import type { Request, Response } from "express";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { z, provisionAccountSchema, platformLoginSchema, platformPageSchema, accountStatusSchema, accountActivationSchema, accountRequestSchema } from "@dineflow/contracts";
 import { Database } from "../core/database";
 import { Commands, ensure, hash, token, audit } from "../core/commands";

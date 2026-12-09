@@ -9,7 +9,7 @@ import {
   type consolidatedQuerySchema,
   type Role,
 } from "@dineflow/contracts";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import type { Identity } from "../auth/auth";
 import { currentAccess } from "../auth/access-policy";
 import { Database } from "../core/database";

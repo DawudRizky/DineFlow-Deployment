@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 
 test("dummy outlet contains operational scenarios and reruns preserve records", async () => {
-  const db = new Database({ datasources: { db: { url: testDatabaseUrl() } } });
+  const db = new Database(testDatabaseUrl());
   try {
     const first = await seedDemoData(db, "DineFlow-test-fixtures-2026!");
     assert.deepEqual([first.menu, first.categories, first.tables, first.orders, first.bills, first.payments], [9, 3, 5, 10, 4, 2]);
@@ -30,7 +30,7 @@ test("dummy outlet contains operational scenarios and reruns preserve records", 
 });
 
 test("basic seed refuses unmarked slugs and foreign emails without changing existing records",async()=>{
-  const db=new Database({datasources:{db:{url:testDatabaseUrl()}}});
+  const db=new Database(testDatabaseUrl());
   try {
     const slug=`foreign-seed-${randomUUID()}`;
     const organization=await db.organization.create({data:{name:"DATA UJI foreign seed collision"}});
@@ -50,7 +50,7 @@ test("basic seed refuses unmarked slugs and foreign emails without changing exis
 });
 
 test("basic seed is concurrent-safe, preserves credentials on rerun and rejects production",async()=>{
-  const db=new Database({datasources:{db:{url:testDatabaseUrl()}}});
+  const db=new Database(testDatabaseUrl());
   const tag=randomUUID();
   const config={...basicDemo,slug:`basic-seed-${tag}`,staff:[{name:"Synthetic owner",email:`basic-seed-${tag}@test.local`,role:"OWNER" as const}]};
   try{

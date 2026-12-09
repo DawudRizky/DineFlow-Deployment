@@ -23,7 +23,7 @@ import {
 import { Database } from "../core/database";
 import { audit, ensure } from "../core/commands";
 import { parse } from "../core/http";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 const metadata = {
   id: true,
   filename: true,

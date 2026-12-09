@@ -3,16 +3,14 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../../apps/api/src/core/database";
 import {
   businessDate,
   settingsSchema,
   receiptSettingsSchema,
 } from "../../packages/contracts/src";
 import { testDatabaseUrl } from "../support/database";
-const db = new PrismaClient({
-  datasources: { db: { url: testDatabaseUrl() } },
-});
+const db = new Database(testDatabaseUrl());
 let server: ChildProcess;
 let output = "";
 const origin = "http://localhost:3104";
@@ -269,6 +267,28 @@ test("cashflow HTTP isolation, balanced ledger, retries, concurrency, settlement
   assert.equal(csv.status, 200);
   assert.ok(csv.data.csv.includes("Kas"));
   assert.equal(csv.data.csv.includes("Private"), false);
+  // Exercise the export cursor across multiple batches sharing one timestamp.
+  await db.$executeRaw`
+    WITH fixture AS (
+      INSERT INTO "Journal" (id,"organizationId","outletId",classification,description,reference,"effectiveAt","createdBy")
+      SELECT gen_random_uuid(),j."organizationId",j."outletId",j.classification,
+        'Synthetic CSV fixture','batch-export-check',j."effectiveAt",j."createdBy"
+      FROM "Journal" j CROSS JOIN generate_series(1,501)
+      WHERE j.id = ${expense.data.id}::uuid
+      RETURNING id,"organizationId","outletId"
+    )
+    INSERT INTO "LedgerEntry" (id,"organizationId","outletId","journalId","accountId",amount)
+    SELECT gen_random_uuid(),f."organizationId",f."outletId",f.id,e."accountId",e.amount
+    FROM fixture f CROSS JOIN "LedgerEntry" e WHERE e."journalId" = ${expense.data.id}::uuid`;
+  const batchedCsv = await request(`/finance/export?${q}`, undefined, cookie);
+  assert.equal(batchedCsv.status, 200);
+  assert.equal(batchedCsv.data.count, csv.data.count + 501);
+  const exportedIds = (batchedCsv.data.csv as string).split("\r\n")
+    .filter((line) => line.includes('"batch-export-check"'))
+    .map((line) => line.split(",")[1]);
+  assert.equal(exportedIds.length, 501);
+  assert.equal(new Set(exportedIds).size, 501);
+  assert.deepEqual(exportedIds, [...exportedIds].sort());
   assert.equal(
     (
       await request(

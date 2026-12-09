@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../src/core/database";
 import { z } from "@dineflow/contracts";
 import { hashPassword } from "../src/auth/passwords";
 import { sealToken } from "../src/auth/link-tokens";
-const db = new PrismaClient();
+const db = new Database();
 async function main() {
     const input = z.object({ email: z.string().email(), password: z.string().min(16).max(200), secret: z.string().regex(/^[A-Z2-7]{32,64}$/), reason: z.string().trim().min(10).max(500) }).parse({ email: process.env.PLATFORM_ADMIN_EMAIL, password: process.env.PLATFORM_ADMIN_PASSWORD, secret: process.env.PLATFORM_ADMIN_TOTP_SECRET, reason: process.env.PLATFORM_RECOVERY_REASON });
     const passwordHash = await hashPassword(input.password), encryptedTotpSecret = sealToken(input.secret);

@@ -10,7 +10,7 @@ import {
   totals,
 } from "@dineflow/contracts";
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { z } from "zod";
 import { Identity } from "../auth/auth";
 import { Commands, audit, ensure, event, number } from "../core/commands";

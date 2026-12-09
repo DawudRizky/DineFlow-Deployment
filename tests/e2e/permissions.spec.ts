@@ -4,8 +4,10 @@ import { randomUUID } from "node:crypto";
 test("owner assigns account access and a member sees only authorized balances and actions", async ({
   page,
   browser,
+  baseURL,
 }) => {
-  const origin = "http://localhost:3000",
+  if (!baseURL) throw new Error("Playwright baseURL is required");
+  const origin = new URL(baseURL).origin,
     password = "Flowbase-permissions-browser-2026!",
     tag = randomUUID();
   const headers = { Origin: origin, "Idempotency-Key": randomUUID() };

@@ -9,7 +9,7 @@ import { CaptchaService } from "../../apps/api/src/feedback/captcha.service";
 import { FeedbackService } from "../../apps/api/src/feedback/feedback.service";
 import { testDatabaseUrl } from "../support/database";
 import { smtpReceiver } from "../support/smtp";
-const db = new Database({ datasources: { db: { url: testDatabaseUrl() } } });
+const db = new Database(testDatabaseUrl());
 const origin = "http://localhost:3138", base = "http://localhost:3139/api/v1/public/feedback";
 let server: ChildProcess, smtp: Awaited<ReturnType<typeof smtpReceiver>>;
 const created = new Set<string>();
@@ -95,7 +95,7 @@ test("feedback retains terminal failures and remains truthful while SMTP is unav
         const captcha=new CaptchaService();
         captcha.verify=async token=>({tokenHash:token,expiresAt:new Date(Date.now()+300000)});
         const service = new FeedbackService(db, new Commands(db),captcha);
-        const queued = await service.submit({ ...payload, subject: "DATA UJI waiting for SMTP" }, randomUUID(), null,"fixture-valid-direct");
+        const queued = await service.submit({ ...payload, subject: "DATA UJI waiting for SMTP" }, randomUUID(), null, randomUUID());
         created.add(queued.id);
         assert.equal(queued.status, "WAITING_SMTP");
         assert.equal((await service.status(queued.id, queued.receipt)).status, "WAITING_SMTP");

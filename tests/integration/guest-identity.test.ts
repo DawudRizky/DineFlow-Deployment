@@ -7,7 +7,7 @@ import { resolveGuest } from "../../apps/api/src/auth/guest-identity";
 import { testDatabaseUrl } from "../support/database";
 
 test("guest identity shares exclusive expiry and transaction lookup", async () => {
-  const db = new Database({ datasources: { db: { url: testDatabaseUrl() } } });
+  const db = new Database(testDatabaseUrl());
   try {
     await db.serial(async (tx) => {
       const organization = await tx.organization.create({

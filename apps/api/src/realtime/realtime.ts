@@ -12,6 +12,8 @@ import { AuthService } from "../auth/auth";
 import { resolveGuest } from "../auth/guest-identity";
 import { Database } from "../core/database";
 import { isTrustedOrigin } from "../core/origins";
+import { samplePerformance } from "../core/performance";
+import { OutboxWakeup } from "../core/outbox-wakeup";
 @WebSocketGateway({ path: "/socket.io", cors: false })
 export class Realtime implements OnGatewayConnection {
   @WebSocketServer() server!: Server;
@@ -47,18 +49,39 @@ export class Realtime implements OnGatewayConnection {
 }
 @Injectable()
 export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
-  private timer?: ReturnType<typeof setInterval>;
+  private timer?: ReturnType<typeof setTimeout>;
+  private running = false;
   private busy = false;
+  private wakeRequested = false;
+  private unsubscribe?: () => void;
   constructor(
     private readonly db: Database,
     private readonly live: Realtime,
     private readonly auth: AuthService,
+    private readonly wakeup: OutboxWakeup,
   ) {}
   onModuleInit() {
-    this.timer = setInterval(() => void this.flush(), 500);
+    this.running = true;
+    this.unsubscribe = this.wakeup.subscribe(() => {
+      if (this.wakeRequested) return;
+      this.wakeRequested = true;
+      if (!this.busy) this.schedule(25);
+    });
+    this.schedule(500);
   }
   onModuleDestroy() {
-    clearInterval(this.timer);
+    this.running = false;
+    this.unsubscribe?.();
+    clearTimeout(this.timer);
+  }
+  private schedule(delay: number) {
+    if (!this.running) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(async () => {
+      this.wakeRequested = false;
+      const hadWork = await this.flush();
+      this.schedule(this.wakeRequested ? 25 : hadWork ? 500 : Math.min(Math.max(delay, 500) * 2, 1000));
+    }, delay);
   }
   async flush() {
     if (this.busy || !this.live.server) return;
@@ -69,6 +92,9 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
         orderBy: { createdAt: "asc" },
         take: 100,
       });
+      const sampled = rows.length > 0 && samplePerformance();
+      const started = performance.now();
+      const oldestAgeMs = sampled ? Date.now() - rows[0].createdAt.getTime() : 0;
       for (const row of rows) {
         const payload = {
           eventId: row.id,
@@ -96,6 +122,13 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
           data: { deliveredAt: new Date() },
         });
       }
+      if (sampled) console.info(JSON.stringify({
+        event: "outbox.performance",
+        rows: rows.length,
+        oldestAgeMs,
+        dispatchMs: Math.round(performance.now() - started),
+      }));
+      return rows.length > 0;
     } catch {
       console.error("outbox temporarily unavailable");
     } finally {

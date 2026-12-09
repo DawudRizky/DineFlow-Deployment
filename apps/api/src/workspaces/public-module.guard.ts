@@ -5,6 +5,7 @@ import {
   Injectable,
 } from "@nestjs/common";
 import type { Request } from "express";
+import type { Prisma } from "../generated/prisma/client";
 import { Database } from "../core/database";
 import { hash } from "../core/commands";
 import { authCookies } from "../auth/identity-policy";
@@ -14,37 +15,26 @@ export class PublicModuleGuard implements CanActivate {
   constructor(private readonly db: Database) {}
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<Request>();
-    let outletId: string | undefined;
+    let outlet: Prisma.OutletWhereInput;
     const slug = req.params.slug;
     if (slug)
-      outletId = (
-        await this.db.outlet.findUnique({ where: { slug: String(slug) } })
-      )?.id;
+      outlet = { slug: String(slug) };
     else if (
       req.path.endsWith("/sessions/join") &&
       typeof req.body?.tableToken === "string"
     )
-      outletId = (
-        await this.db.diningTable.findUnique({
-          where: { token: req.body.tableToken },
-        })
-      )?.outletId;
+      outlet = { tables: { some: { token: req.body.tableToken } } };
     else {
       const raw = req.cookies?.[authCookies.guest];
-      if (raw) {
-        const guest = await this.db.guest.findUnique({
-          where: { tokenHash: hash(raw) },
-          include: { session: true },
-        });
-        outletId = guest?.session.outletId;
-      }
+      if (!raw) return true;
+      outlet = { sessions: { some: { guests: { some: { tokenHash: hash(raw) } } } } };
     }
-    if (!outletId) return true; // Existing endpoint owns not-found/authentication errors.
-    const outlet = await this.db.outlet.findUniqueOrThrow({
-      where: { id: outletId },
-      include: { organization: true },
+    const organization = await this.db.organization.findFirst({
+      where: { outlets: { some: outlet } },
+      select: { modules: true },
     });
-    const modules = outlet.organization.modules;
+    if (!organization) return true; // The endpoint owns not-found/authentication errors.
+    const { modules } = organization;
     const catalogOnly = req.method === "GET" && req.path.endsWith("/menu") && !req.path.includes("/tables/");
     if (
       !(catalogOnly ? storefrontEnabled(modules) : modules.includes("QR_ORDERING")) ||

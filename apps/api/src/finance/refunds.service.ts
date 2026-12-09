@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { refundSchema, z } from "@dineflow/contracts";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { randomUUID } from "node:crypto";
 import type { Identity } from "../auth/auth";
 import {

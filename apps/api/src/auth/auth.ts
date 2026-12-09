@@ -22,7 +22,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { User } from "@prisma/client";
+import type { User } from "../generated/prisma/client";
 import type { Request, Response } from "express";
 import { hash, token } from "../core/commands";
 import { expiresAfter } from "../core/credentials";

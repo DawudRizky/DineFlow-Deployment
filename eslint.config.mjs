@@ -6,6 +6,7 @@ export default ts.config(
       "**/node_modules/**",
       "**/.next/**",
       "**/dist/**",
+      "apps/api/src/generated/prisma/**",
       "**/next-env.d.ts",
     ],
   },

@@ -29,6 +29,7 @@ import {
   token,
 } from "../core/commands";
 import { Database } from "../core/database";
+import { OutboxWakeup } from "../core/outbox-wakeup";
 import { attachPrintStatus } from "../printing/print-status";
 import { TablesService } from "../tables/tables.service";
 import { kitchenLines, kitchenOrder } from "./order.presenters";
@@ -39,6 +40,7 @@ export class OrdersService {
     private readonly db: Database,
     private readonly commands: Commands,
     private readonly tables: TablesService,
+    private readonly wakeup?: OutboxWakeup,
   ) {}
   async submit(
     input: OrderInput,
@@ -54,7 +56,7 @@ export class OrdersService {
       ensure(guest.sessionId === caller.expectedSessionId, "Konteks pesanan berubah. Periksa status pesanan sebelum mengirim ulang.");
     const sessionId = guest?.sessionId ?? input.sessionId;
     ensure(sessionId, "Pilih sesi meja");
-    return this.commands.run(
+    const order = await this.commands.run(
       `${guest?.id ?? user?.id}:order`,
       key,
       input,
@@ -69,18 +71,19 @@ export class OrdersService {
           session && session.status === "OPEN",
           "Sesi tidak terbuka untuk pesanan",
         );
-        const lines = [];
-        for (const line of input.items) {
-          const item = await tx.menuItem.findFirst({
-            where: {
-              id: line.menuItemId,
-              outletId: session.outletId,
-              available: true,
-              archived: false,
-              category: { active: true },
-            },
-            include: menuDetails,
-          });
+        const items = await tx.menuItem.findMany({
+          where: {
+            id: { in: [...new Set(input.items.map((line) => line.menuItemId))] },
+            outletId: session.outletId,
+            available: true,
+            archived: false,
+            category: { active: true },
+          },
+          include: menuDetails,
+        });
+        const itemsById = new Map(items.map((item) => [item.id, item]));
+        const lines = input.items.map((line) => {
+          const item = itemsById.get(line.menuItemId);
           ensure(item, "Menu habis atau tidak tersedia");
           const quote = quoteSelection(item, line.modifierOptionIds);
           ensure(quote.ok, quote.ok ? "" : quote.message);
@@ -96,15 +99,15 @@ export class OrdersService {
               currentCatalogVersion: item.version,
               currentUnitPriceMinor: unitPrice,
             });
-          lines.push({
+          return {
             menuItemId: item.id,
             name: item.name,
             quantity: line.quantity,
             unitPrice,
             note: line.note,
             modifiers,
-          });
-        }
+          };
+        });
         const subtotal = lines.reduce(
           (s, l) => s + l.unitPrice * l.quantity,
           0,
@@ -136,6 +139,8 @@ export class OrdersService {
         return order;
       },
     );
+    this.wakeup?.notify();
+    return order;
   }
   list(outletId: string, kitchen = false, filter: "active" | "PENDING" | "all" = "all", page = 1) {
     return this.db.order
@@ -247,7 +252,7 @@ export class OrdersService {
               snapshot: {
                 ...(order.ticket.snapshot as Record<
                   string,
-                  import("@prisma/client").Prisma.InputJsonValue
+                  import("../generated/prisma/client").Prisma.InputJsonValue
                 >),
                 kind: "CANCELLATION",
                 reason: reason!,

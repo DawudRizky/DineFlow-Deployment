@@ -33,6 +33,7 @@ import { AuthController } from "./auth/auth.controller";
 import { BillingService } from "./billing/billing.service";
 import { CatalogService } from "./catalog/catalog.service";
 import { Commands } from "./core/commands";
+import { OutboxWakeup } from "./core/outbox-wakeup";
 import { Database } from "./core/database";
 import { KitchenController } from "./kitchen/kitchen.controller";
 import { OrdersService } from "./orders/orders.service";
@@ -45,8 +46,12 @@ import { TablesService } from "./tables/tables.service";
 import { UploadsController } from "./uploads/uploads.controller";
 @Global()
 @Module({
-  providers: [Database, Commands, AuthService, StaffGuard, { provide: PublicAssetStorage, useFactory: () => new PublicAssetStorage() }],
-  exports: [Database, Commands, AuthService, StaffGuard, PublicAssetStorage],
+  providers: [
+    { provide: Database, useFactory: () => new Database() },
+    Commands, OutboxWakeup, AuthService, StaffGuard,
+    { provide: PublicAssetStorage, useFactory: () => new PublicAssetStorage() },
+  ],
+  exports: [Database, Commands, OutboxWakeup, AuthService, StaffGuard, PublicAssetStorage],
 })
 class CoreModule {}
 @Module({

@@ -1,20 +1,30 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
 import nodemailer from "nodemailer";
-import type { Prisma, Feedback } from "@prisma/client";
+import type { Prisma, Feedback } from "../generated/prisma/client";
 import { Database } from "../core/database";
 import { appLink, openToken } from "./link-tokens";
 import { mailConfiguration } from "./mail-configuration";
 @Injectable()
 export class AccountMailWorker implements OnModuleInit, OnModuleDestroy {
-    private timer?: ReturnType<typeof setInterval>;
+    private timer?: ReturnType<typeof setTimeout>;
+    private running = false;
     private busy = false;
     private lastCleanup = 0;
     constructor(private readonly db: Database) { }
     onModuleInit() {
-        this.timer = setInterval(() => void this.deliver(), 1000);
+        this.running = true;
+        this.schedule(1000);
     }
     onModuleDestroy() {
-        clearInterval(this.timer);
+        this.running = false;
+        clearTimeout(this.timer);
+    }
+    private schedule(delay: number) {
+        if (!this.running) return;
+        this.timer = setTimeout(async () => {
+            const hadWork = await this.deliver();
+            this.schedule(hadWork ? 1000 : Math.min(delay * 2, 4000));
+        }, delay);
     }
     private updateJob(kind: "reset" | "activation", id: string, data: Pick<Prisma.PasswordResetUpdateManyMutationInput, "encryptedToken" | "revokedAt" | "deliveredAt" | "attempts" | "nextAttemptAt" | "lastErrorCode" | "deliveryLeaseUntil">, lease?: Date) {
         const where = { id, revokedAt: null, consumedAt: null, deliveredAt: null, ...(lease ? { deliveryLeaseUntil: lease } : {}) };
@@ -134,6 +144,7 @@ export class AccountMailWorker implements OnModuleInit, OnModuleDestroy {
                     }, lease);
                 }
             }
+            return true;
         }
         catch {
             /* The queue remains retryable; never log message bodies or credentials. */

@@ -50,34 +50,31 @@ export class CatalogService {
       logoKey: logoKey ?? catalog.outlet.logoKey,
       ...{ tagline, description, coverKey, primaryColor, secondaryColor },
     };
-    const tables = await this.db.diningTable.findMany({
+    const tables = organization.modules.includes("TABLES") ? await this.db.diningTable.findMany({
       where: {
         outletId: outlet.id,
         active: true,
-        ...(organization.modules.includes("TABLES")
-          ? {}
-          : { id: "00000000-0000-0000-0000-000000000000" }),
       },
       select: { id: true, label: true },
       orderBy: { label: "asc" },
-    });
+    }) : [];
     // Receipt-only contact fields are private to staff and issued documents.
     const publicOutlet = { ...catalog.outlet };
     Reflect.deleteProperty(publicOutlet, "organizationId");
     for (const key of Object.keys(receiptSettingsSchema.shape))
       Reflect.deleteProperty(publicOutlet, key);
-    const categories = catalog.categories.filter((category) => category.active);
+    const itemIds = new Set(items.map(item => item.id));
+    const categoryIds = new Set(activeCategories.map(category => category.id));
     return {
       ...catalog,
       homepage: { ...homepage, sections: homepage.sections.map(section => ({
-        ...section, productIds: section.productIds.filter(id => items.some(item => item.id === id)),
+        ...section, productIds: section.productIds.filter(id => itemIds.has(id)),
       })) },
       orderingEnabled: organization.modules.includes("QR_ORDERING"),
       outlet: publicOutlet,
       tables,
-      categories,
       items: catalog.items.filter((item) =>
-        categories.some((category) => category.id === item.categoryId),
+        categoryIds.has(item.categoryId),
       ),
     };
   }

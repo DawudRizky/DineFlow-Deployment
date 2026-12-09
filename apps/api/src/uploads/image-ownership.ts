@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { ensure } from "../core/commands";
 
 /** Branding and homepage assets are public, but may only be assigned by their business. */

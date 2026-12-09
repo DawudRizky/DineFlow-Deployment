@@ -9,8 +9,8 @@ import {
   type Permission,
   type AccessPolicy,
 } from "@dineflow/contracts";
-import type { Prisma } from "@prisma/client";
-import { Prisma as P } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client";
+import { Prisma as P } from "../generated/prisma/client";
 import { Database } from "../core/database";
 import { Commands, audit, ensure, event } from "../core/commands";
 import type { Identity } from "../auth/auth";
@@ -702,17 +702,18 @@ export class FinanceService {
     const { start, end } = this.range(from, to);
     const policy = await currentAccess(tx, user, "finance.read");
     const scopedAccount = accountFilter(policy);
+    const accountIds = policy.accountIds.map((id) => P.sql`${id}::uuid`);
     const allowed =
       policy.accountScope === "ALL"
         ? P.sql`TRUE`
         : policy.accountIds.length
-          ? P.sql`e."accountId"::text IN (${P.join(policy.accountIds)})`
+          ? P.sql`e."accountId" IN (${P.join(accountIds)})`
           : P.sql`FALSE`;
     const complete =
       policy.accountScope === "ALL"
         ? P.sql`TRUE`
         : policy.accountIds.length
-          ? P.sql`NOT EXISTS (SELECT 1 FROM "LedgerEntry" hidden JOIN "FinancialAccount" ha ON ha.id=hidden."accountId" WHERE hidden."journalId"=j.id AND ha.type<>'COUNTERPART' AND hidden."accountId"::text NOT IN (${P.join(policy.accountIds)}))`
+          ? P.sql`NOT EXISTS (SELECT 1 FROM "LedgerEntry" hidden JOIN "FinancialAccount" ha ON ha.id=hidden."accountId" WHERE hidden."journalId"=j.id AND ha.type<>'COUNTERPART' AND hidden."accountId" NOT IN (${P.join(accountIds)}))`
           : P.sql`FALSE`;
     const accounts = await tx.financialAccount.findMany({
       where: {
@@ -784,8 +785,9 @@ export class FinanceService {
       (movements[0]?.amount ?? 0n) +
         fees.reduce((sum, f) => sum + f.amount, 0n),
     );
+    const totalsByDate = new Map(totals.map((day) => [day.date, day]));
     for (const fee of fees) {
-      let day = totals.find((t) => t.date === fee.date);
+      let day = totalsByDate.get(fee.date);
       if (!day) {
         day = { date: fee.date, inflow: 0n, outflow: 0n, sales: 0n };
         totals.push(day);
@@ -794,12 +796,16 @@ export class FinanceService {
       else day.inflow -= fee.amount;
     }
     totals.sort((a, b) => a.date.localeCompare(b.date));
+    const balancesByAccount = new Map(balances.map((balance) => [
+      balance.accountId,
+      balance._sum.amount,
+    ]));
     const result = accounts.map((a) => ({
       ...a,
       hasEntries: a._count.entries > 0,
       hasMappings: a._count.paymentMappings > 0,
       balance: safeMoney(
-        balances.find((b) => b.accountId === a.id)?._sum.amount ?? 0n,
+        balancesByAccount.get(a.id) ?? 0n,
       ),
     }));
     const inflow = safeMoney(totals.reduce((s, t) => s + t.inflow, 0n));
@@ -836,28 +842,14 @@ export class FinanceService {
     return this.db.$transaction(
       async (tx) => {
         const policy = await currentAccess(tx, user, "report.export");
-        const rows = await tx.journal.findMany({
-          where: {
-            outletId: user.outletId,
-            effectiveAt: { gte: start, lte: end },
-            ...visibleJournal(policy),
-          },
-          include: {
-            entries: {
-              where: { account: { type: { not: "COUNTERPART" } } },
-              include: {
-                account: { select: { id: true, name: true, type: true } },
-              },
-            },
-          },
-          orderBy: [{ effectiveAt: "asc" }, { id: "asc" }],
-          take: 10001,
-        });
-        ensure(
-          rows.length <= 10000,
-          "Ekspor dibatasi 10.000 jurnal. Persempit rentang tanggal",
-        );
-        const lines: (string | number)[][] = [
+        const where = {
+          outletId: user.outletId,
+          effectiveAt: { gte: start, lte: end },
+          ...visibleJournal(policy),
+        };
+        const limit = 10000;
+        const batchSize = 500;
+        const chunks = [csvRows([
           [
             "Tanggal UTC",
             "ID jurnal",
@@ -868,11 +860,30 @@ export class FinanceService {
             "Akun",
             "Perubahan IDR",
           ],
-        ];
-        for (const raw of rows) {
-          const j = this.present(raw, policy);
-          for (const e of j.entries)
-            lines.push([
+        ])];
+        let count = 0;
+        let cursor: string | undefined;
+        for (;;) {
+          const take = Math.min(batchSize, limit - count + 1);
+          const rows = await tx.journal.findMany({
+            where,
+            include: {
+              entries: {
+                where: { account: { type: { not: "COUNTERPART" } } },
+                include: {
+                  account: { select: { id: true, name: true, type: true } },
+                },
+              },
+            },
+            orderBy: [{ effectiveAt: "asc" }, { id: "asc" }],
+            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+            take,
+          });
+          count += rows.length;
+          ensure(count <= limit, "Ekspor dibatasi 10.000 jurnal. Persempit rentang tanggal");
+          const lines = rows.flatMap((raw) => {
+            const j = this.present(raw, policy);
+            return j.entries.map((e) => [
               j.effectiveAt.toISOString(),
               j.id,
               j.classification,
@@ -882,10 +893,14 @@ export class FinanceService {
               e.account.name,
               e.amount,
             ]);
+          });
+          if (lines.length) chunks.push(csvRows(lines));
+          if (rows.length < take) break;
+          cursor = rows[rows.length - 1].id;
         }
         return {
-          csv: csvRows(lines),
-          count: rows.length,
+          csv: chunks.join("\r\n"),
+          count,
         };
       },
       { isolationLevel: "RepeatableRead" },

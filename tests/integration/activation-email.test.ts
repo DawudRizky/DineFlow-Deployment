@@ -9,7 +9,7 @@ import { sealToken, openToken } from "../../apps/api/src/auth/link-tokens";
 import { totpCode } from "../../apps/api/src/platform/totp";
 import { testDatabaseUrl } from "../support/database";
 import { smtpReceiver, resetTokenFromMail } from "../support/smtp";
-const db = new Database({ datasources: { db: { url: testDatabaseUrl() } } });
+const db = new Database(testDatabaseUrl());
 const origin = "http://localhost:3136", base = "http://localhost:3137/api/v1", password = "Activation-email-test-2026!", secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 let server: ChildProcess, smtp: Awaited<ReturnType<typeof smtpReceiver>>, cookie: string;
 async function call(path: string, body?: unknown, auth = cookie) { const r = await fetch(base + path, { method: body === undefined ? "GET" : "POST", headers: { Origin: origin, "Content-Type": "application/json", Cookie: auth ?? "", "Idempotency-Key": randomUUID() }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return { status: r.status, data: await r.json(), cookie: r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ') }; }

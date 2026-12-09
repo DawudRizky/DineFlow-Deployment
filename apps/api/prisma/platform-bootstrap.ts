@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { Database } from "../src/core/database";
 import { hashPassword } from "../src/auth/passwords";
 import { z } from "@dineflow/contracts";
 import { sealToken } from "../src/auth/link-tokens";
-const db = new PrismaClient();
+const db = new Database();
 async function main() {
     const input = z.object({
         email: z.string().trim().email().max(200),
