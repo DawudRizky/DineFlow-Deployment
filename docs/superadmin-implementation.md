@@ -18,7 +18,7 @@ history is not rewritten. Null creation dates on legacy users mean unknown dates
 
 ## Setup and deployment
 
-Back up the database before deployment. Deploy both additive platform migrations,
+Back up the database before deployment. Deploy all platform/activation migrations,
 generate Prisma, build contracts, API and web, then run the CLI once on the trusted
 host. Do not seed demo users in production.
 
@@ -185,6 +185,60 @@ revocation, activation, manual-only links and SMTP acceptance. SMTP acceptance
 means the configured server accepted the message; it does not confirm inbox delivery.
 No background dashboard polling is introduced. The SMTP status indicates valid
 configuration, not a connectivity or inbox-delivery guarantee.
+
+## Public feedback email
+
+`/feedback` is public for visitors and QR customers. The footer link disables route
+prefetch. Submit requires name, reply email, category, title and bounded text.
+Recipient is fixed server-side by `FEEDBACK_TO_EMAIL`, defaulting to
+`jovanku1@gmail.com`; the request schema rejects recipient/tenant overrides.
+Submission explicitly tells visitors their contact details/message are stored and
+emailed to the developer. It collects no attachments, financial data or page/QR
+tokens automatically. A currently authenticated staff membership may add authorized
+business/outlet names as context. Visitor contact details are self-reported, not
+claimed as verified identity. Reply-To uses the visitor address; From remains the
+verified SMTP sender. No confirmation email is sent to arbitrary visitor addresses.
+
+Migration `20261209090000_public_feedback` creates nonfinancial feedback records
+with delivery metadata and optional authenticated user/outlet relationships. Data
+is retained in PostgreSQL; no public listing or deletion endpoint is provided.
+Receipt-protected status returns only ID, delivery state, attempt count and SMTP
+acceptance timestamp, not message/contact data. A receipt is a random-looking HMAC
+derived from the existing link key and idempotency key; only its hash is stored.
+Idempotency records contain only submission ID, never the receipt. Preserve
+`LINK_TOKEN_KEY` across ordinary upgrades; an existing client receipt still matches
+its stored hash after key rotation, but reconstructing it on an old submission
+retry with a new key is not supported. Receipts stay in page memory, not persistent
+browser storage or URL parameters. Closing confirmation loses the local receipt.
+
+The backend limits submissions to five per IP per hour, alongside existing public
+rate/origin controls, rejects honeypot content and deduplicates retries in PostgreSQL.
+Status checks do not consume the submission quota but retain the public request
+limit. There is no unauthenticated account creation or financial access involved.
+
+SMTP configuration is shared with activation/password recovery. Feedback without
+SMTP remains stored with `WAITING_SMTP`; after configuration/restart it becomes
+eligible for delivery. The single `AccountMailWorker` owns the existing timer and
+shared lease/retry policy. Critical account emails get up to two slots when
+feedback is waiting; feedback receives the remaining slot(s), with three messages
+maximum per cycle. Feedback failures stop after three attempts and retain the
+message with `FAILED`; there is no claim of inbox delivery, exactly-once SMTP or
+automatic retry of terminal failures. Feedback does not expire like account tokens.
+Retention/cleanup of feedback content is an operator policy, not a ledger operation.
+
+Deploy API/web with the migration and ensure Compose passes `FEEDBACK_TO_EMAIL`.
+No separate mail worker service or dependency is needed. A recipient mailbox
+address is not SMTP authentication; configure the provider's sender/authentication
+through existing SMTP environment variables. Never send those credentials in chat.
+
+Verified on 2026-12-09: 37 unit tests, all 49 integration tests and all 27 browser
+tests passed, including public QR-to-feedback navigation without login, status
+receipt isolation, concurrent retry deduplication, recipient override rejection,
+rate limiting, bounded failure retries and actual delivery into a loopback SMTP
+receiver. Lint, root/API/web typechecks and production web/API builds passed.
+Feedback tests cancel their own pending synthetic messages to avoid later delivery
+when SMTP is configured. No external message was sent to the real recipient inbox
+during verification; production SMTP remains an operator configuration step.
 
 Verified for this follow-up: 36 unit tests, all 44 integration tests, four affected
 browser tests (platform and access), lint, repository/API/web type checks, Prisma

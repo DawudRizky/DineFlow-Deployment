@@ -8,6 +8,26 @@ owner lama untuk menggantikan bootstrap superadmin.
 
 Ini adalah panduan deployment terkini untuk branding per bisnis, akses outlet/akun, cashflow, POS opsional, refund, bukti privat, laporan gabungan dan dummy Geng Ayam. Contoh memakai **Bash pada VPS Linux**, bukan PowerShell. Paket telah diuji lokal; deployment pada VPS/domain sungguhan belum dilakukan.
 
+## Pembaruan rilis — 2026-12-09
+
+Rebuild **API dan web** untuk perubahan superadmin, email aktivasi dan pengamanan
+seed dan feedback publik. Jalankan `migrate deploy`; migrasi tambahan sejak fitur homepage ialah
+`20261208160000_platform_identity`, `20261208163000_platform_references` dan
+`20261208180000_activation_email` dan `20261209090000_public_feedback`. Perintah yang sama melewati migrasi yang sudah
+diterapkan. Backup database dan aset sebelum mengubah instalasi lama.
+
+Registrasi publik ditutup. Bootstrap superadmin sekali jika belum tersedia,
+kemudian buat owner melalui `/superadmin`. Akun tenant yang sudah ada tetap
+dipertahankan. Jangan memakai `bootstrap.ts` lama atau seed dummy untuk produksi.
+Pertahankan `LINK_TOKEN_KEY`: key ini juga melindungi secret MFA superadmin dan
+token email yang masih mengantre. Kredensial/MFA lokal bukan kredensial produksi.
+
+SMTP memakai variabel yang sudah ada. Jika terkonfigurasi, akun baru dan akun yang
+disetujui otomatis mengantrekan email aktivasi; retry/status ditangani worker di
+proses API yang sama. Tidak perlu service mail/cron tambahan. Tanpa SMTP, gunakan
+tautan manual. Status diterima SMTP tidak menjamin penerimaan inbox. Detail:
+[superadmin dan aktivasi](superadmin-implementation.md).
+
 ## 1. Lingkungan dan prasyarat
 
 Siapkan Docker Engine, Compose **2.24.4+**, akses SSH/sudo, domain yang mengarah ke VPS dan sertifikat TLS tepercaya beserta private key. Node.js **24** diperlukan pada host untuk preflight/backup. pnpm **10.32.1** dipakai untuk verifikasi source; Docker memasang packageManager yang dipin saat build.
@@ -47,7 +67,7 @@ NODE
 nano "$FLOWBASE_ENV_FILE"
 ```
 
-Pada instalasi lama, gunakan file secret yang sudah benar dan lewati generator. Mengubah POSTGRES_PASSWORD pada file saja tidak mengganti password PostgreSQL di volume lama. Pertahankan LINK_TOKEN_KEY saat update biasa; perubahan key membuat material undangan/pemulihan tertunda tidak dapat didekripsi.
+Pada instalasi lama, gunakan file secret yang sudah benar dan lewati generator. Mengubah POSTGRES_PASSWORD pada file saja tidak mengganti password PostgreSQL di volume lama. Pertahankan LINK_TOKEN_KEY saat update biasa; perubahan key membuat secret MFA dan material undangan/aktivasi/pemulihan tertunda tidak dapat didekripsi. Pemulihan MFA memerlukan prosedur host recovery, bukan sekadar restart.
 
 Lengkapi file tersebut:
 
@@ -77,6 +97,26 @@ dcprod config --quiet
 ```
 
 Preflight memeriksa konfigurasi, hostname/masa berlaku sertifikat dan pasangan key tanpa mencetak kredensial. Kepercayaan chain tetap diperiksa melalui domain aktif. Self-signed hanya diizinkan untuk rehearsal localhost yang eksplisit.
+
+### Jika memakai Silo self-hosted
+
+Ganti definisi `dcprod` di atas dengan versi yang menyertakan override storage:
+
+```bash
+dcprod() {
+  docker compose --project-name "$FLOWBASE_PROJECT" --env-file "$FLOWBASE_ENV_FILE" \
+    -f compose.production.yaml -f compose.silo.production.yaml -f compose.https.yaml "$@"
+}
+dcprod config --quiet
+```
+
+Persistenkan `ASSET_STORAGE_PROVIDER=s3`, `S3_ENDPOINT=http://silo:9000` dan
+`S3_ALLOW_INSECURE_INTERNAL=true` pada environment produksi; lengkapi kredensial
+root Silo dan aplikasi yang berbeda. Port API/console Silo tetap loopback.
+Pertahankan volume dan kredensial pada upgrade biasa. Jika baru pindah dari file
+lokal, ikuti [migrasi dan verifikasi checksum](silo-storage.md) sebelum mengalihkan
+aplikasi. Jangan menghapus salinan lokal saat migrasi pertama. Fungsi backup memakai
+base Compose, sehingga konfigurasi provider/endpoint harus tetap ada di env file.
 
 ## 3. Build, migrasi dan startup
 
@@ -108,7 +148,40 @@ dcprod exec -T proxy nginx -s reload
 
 ## 4. Owner dan bisnis production
 
-Pada instalasi baru, buka `/staff/register` dari domain HTTPS, daftarkan owner/bisnis/outlet asli dan selesaikan `/onboarding`. Masukkan saldo awal yang telah diverifikasi lalu pilih modul POS/meja/dapur jika dibutuhkan. Akun dan nominal dummy tidak dipakai sebagai saldo usaha nyata.
+Pada instalasi baru, buat superadmin pertama dengan bootstrap di bawah. Login ke
+`/superadmin/login` menggunakan password dan authenticator, buat akun owner serta
+bisnis/outlet asli, lalu kirim aktivasi lewat SMTP atau bagikan tautan manual.
+Owner menentukan kata sandinya sendiri dan masuk melalui `/staff/login` untuk
+menyelesaikan `/onboarding`. `/staff/register` tidak lagi membuat akun. Masukkan
+saldo awal yang telah diverifikasi lalu pilih modul POS/meja/dapur jika dibutuhkan.
+Akun dan nominal dummy tidak dipakai sebagai saldo usaha nyata.
+
+### Bootstrap superadmin pertama di Docker
+
+Hanya jika belum ada superadmin. Gunakan kredensial produksi yang baru, bukan file
+`.env.platform.local` dari komputer development. File setup terpisah dari environment
+runtime API; pembuatan file berikut memakai `wx` agar tidak menimpa secret lama.
+
+```bash
+export FLOWBASE_PLATFORM_FILE=/srv/flowbase-private/.env.platform
+node --input-type=module - "$FLOWBASE_PLATFORM_FILE" <<'NODE'
+import { readFile, writeFile } from 'node:fs/promises';
+await writeFile(process.argv[2], await readFile('.env.platform.example'), {flag:'wx',mode:0o600});
+NODE
+nano "$FLOWBASE_PLATFORM_FILE"
+# Isi email/nama, password unik (16+ karakter) dan secret base32 acak (32 karakter).
+# Enroll secret tersebut ke authenticator; simpan material pemulihannya secara aman.
+dcprod run --rm --no-deps --user "$(id -u):$(id -g)" \
+  --volume "$FLOWBASE_PLATFORM_FILE:/run/platform-bootstrap.env:ro" \
+  api node --env-file=/run/platform-bootstrap.env \
+  apps/api/dist/apps/api/prisma/platform-bootstrap.js
+```
+
+Gunakan owner file/UID yang sama dengan akun deploy pada contoh ini agar one-off
+container dapat membaca file mode 0600. File hanya di-mount read-only pada CLI;
+service API normal tetap memakai UID 1000 dan tidak menerima variabel bootstrap.
+Jika superadmin sudah ada, lewati langkah ini. Bootstrap tidak mereset akun/MFA.
+Pemulihan oleh operator menggunakan prosedur terpisah di panduan superadmin.
 
 - **Identitas & modul:** nama, slogan, warna, logo/sampul, modul dan izin anggota.
 - **Kelola workspace:** tambah/pilih bisnis dan outlet.
@@ -211,9 +284,24 @@ dcprod ps
 curl --fail https://kas.domain-anda.com/api/v1/health/ready
 ```
 
-4. Periksa login, izin outlet/akun, laporan, gambar dan bukti privat dari domain asli. Uji alur POS/refund pada staging terlebih dahulu. Refund mencatat payout manual, bukan mentransfer dana.
+4. Periksa login superadmin + MFA, login staf, penolakan registrasi publik, izin
+outlet/akun, laporan, gambar dan bukti privat dari domain asli. Uji alur POS/refund
+pada staging terlebih dahulu. Refund mencatat payout manual, bukan mentransfer dana.
+5. Jika SMTP digunakan, periksa koneksi/TLS/auth tanpa mengirim email:
+
+```bash
+dcprod run --rm --no-deps api node apps/api/dist/apps/api/prisma/verify-mail.js
+```
+
+Verifikasi inbox memakai akun uji staging yang dibuat superadmin. Periksa antrean,
+retry dan status SMTP di detail akun. Tidak ada seed, SMTP provider atau pengiriman
+email eksternal yang diaktifkan otomatis oleh panduan ini.
 
 Rollback aplikasi memilih image/tag lama yang kompatibel lalu menjalankan `dcprod up -d --no-build api web`. Jangan menjalankan migrasi turun atau menghapus ledger. Migrasi tidak kompatibel memerlukan restore terencana ke lingkungan baru dan rekonsiliasi. **Jangan gunakan `down -v` untuk update/rollback**, karena menghapus volume.
+
+Rollback ke kode sebelum kebijakan superadmin juga membuka kembali jalur
+registrasi lama. Jangan gunakan rilis tersebut sebagai rollback tanpa memblokir
+jalur pembuatan akun lama di gateway. Pertahankan database dan key untuk pemulihan.
 
 ## 9. Pemeriksaan operasional
 

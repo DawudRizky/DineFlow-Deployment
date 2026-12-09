@@ -72,7 +72,8 @@ export async function api<T>(path: string, options: {
   method?: string; body?: unknown; key?: string; signal?: AbortSignal; fresh?: boolean;
 } = {}): Promise<T> {
   // Platform sessions are independent of staff/tenant scopes and never retained.
-  if (path === "/platform" || path.startsWith("/platform/")) return transport<T>(path, options);
+  // Public feedback also has no effect on tenant projections or draft forms.
+  if (path === "/platform" || path.startsWith("/platform/") || path.startsWith("/public/feedback")) return transport<T>(path, options);
   const write = (options.method ?? "GET") !== "GET";
   if (write) {
     // Uploading an unattached asset does not change any displayed business data.

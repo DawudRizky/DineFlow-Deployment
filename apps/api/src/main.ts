@@ -59,6 +59,7 @@ async function main() {
     rateLimit({ windowMs: 15 * 60000, limit: 50 }),
   );
   app.use(apiPath("/public"), rateLimit({ windowMs: 60_000, limit: 120 }));
+  app.use(apiPath("/public/feedback"),rateLimit({windowMs:60*60_000,limit:5,message:{error:{detail:"Batas pengiriman feedback tercapai. Coba lagi dalam satu jam."}},skip:req=>req.method!=="POST"||req.path.endsWith("/status")}));
   app.useGlobalFilters(new Errors());
   if (process.env.NODE_ENV !== "production")
     SwaggerModule.setup(

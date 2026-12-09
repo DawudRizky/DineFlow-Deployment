@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Database } from "../../apps/api/src/core/database";
-import { RecoveryService } from "../../apps/api/src/auth/recovery.service";
+import { AccountMailWorker } from "../../apps/api/src/auth/account-mail.worker";
 import { hashPassword } from "../../apps/api/src/auth/passwords";
 import { sealToken, openToken } from "../../apps/api/src/auth/link-tokens";
 import { totpCode } from "../../apps/api/src/platform/totp";
@@ -50,7 +50,7 @@ test("account creation auto-queues encrypted activation; shared worker claims pr
     assert.equal(await db.accountActivation.count({ where: { userId: id } }), 1);
     smtp.reject(false);
     await db.accountActivation.update({ where: { id: queued.id }, data: { nextAttemptAt: new Date() } });
-    const firstWorker = new RecoveryService(db), secondWorker = new RecoveryService(db);
+    const firstWorker = new AccountMailWorker(db), secondWorker = new AccountMailWorker(db);
     await Promise.all([firstWorker.deliver(), secondWorker.deliver()]);
     await until(async () => !!(await db.accountActivation.findUniqueOrThrow({ where: { id: queued.id } })).deliveredAt);
     assert.equal(smtp.messages.length, count + 1);

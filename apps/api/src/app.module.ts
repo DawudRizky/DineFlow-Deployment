@@ -1,4 +1,8 @@
 import { RecoveryService } from "./auth/recovery.service";
+import { AccountMailWorker } from "./auth/account-mail.worker";
+import { FeedbackService } from "./feedback/feedback.service";
+import { CaptchaService } from "./feedback/captcha.service";
+import { FeedbackController } from "./feedback/feedback.controller";
 import { PlatformService } from "./platform/platform.service";
 import { PlatformController, AccountActivationController, AccountRequestController } from "./platform/platform.controller";
 import { PublicAssetStorage } from "./core/asset-storage";
@@ -71,6 +75,7 @@ class HealthController {
 @Module({
   imports: [CoreModule, CatalogTablesModule, OrdersModule],
   controllers: [
+    FeedbackController,
     PlatformController, AccountActivationController, AccountRequestController,
     PublicAssetsController,
     HomepageController,
@@ -91,6 +96,7 @@ class HealthController {
     UploadsController,
   ],
   providers: [
+    AccountMailWorker, FeedbackService, CaptchaService,
     PlatformService,
     PublicModuleGuard,
     RecoveryService,

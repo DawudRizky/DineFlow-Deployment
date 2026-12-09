@@ -8,6 +8,14 @@ Activation emails automatically enter the shared SMTP queue when configured;
 superadmin can resend and inspect delivery status. Manual activation links remain
 available without SMTP. See the activation-email section of the same guide.
 
+Public feedback is available at `/feedback` and through the footer, including for
+QR customers without login. It is persisted and queued to `jovanku1@gmail.com`
+by default (`FEEDBACK_TO_EMAIL` is a server setting). It uses the same SMTP worker,
+bounded retries and private receipt-based delivery checks. Missing SMTP is shown
+as waiting, never successful delivery. Five submissions per IP per hour, a honeypot
+and idempotency protect the public form. No attachment or transaction data is
+collected automatically.
+
 Current Flowbase deployment/recovery instructions: [production readiness and executed local checks](docs/flowbase-production-readiness.md). All six local implementation/preparation stages are complete; actual public deployment and external SMTP/off-site backup setup are still pending.
 
 The application now starts with business cashflow. See [architecture and migration plan](docs/flowbase-architecture.md) and [implementation status](docs/flowbase-progress.md) for verified scope and limitations.

@@ -19,3 +19,4 @@ export * from "./refunds";
 export * from "./reports";
 export * from "./homepage";
 export * from "./platform";
+export * from "./feedback";
