@@ -11,7 +11,7 @@
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "pnpm --filter @dineflow/api db:generate",
     "db:migrate": "pnpm --filter @dineflow/api db:migrate",
-    "db:seed": "pnpm --filter @dineflow/api db:seed",
+    "db:seed": "pnpm --filter @dineflow/contracts build && pnpm --filter @dineflow/api db:seed",
     "test:integration": "node scripts/test-integration.mjs",
     "test:e2e": "playwright test",
     "db:demo": "pnpm --filter @dineflow/contracts build && pnpm --filter @dineflow/api db:demo",

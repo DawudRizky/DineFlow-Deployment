@@ -4,8 +4,10 @@
 
 Set `API_PERFORMANCE_SAMPLE_RATE` on the API process to a fraction between
 zero and one. It defaults to off. Use `1` for a short run on synthetic data,
-or a small fraction for sustained observation. API samples report the route
-template, request ID, status and response duration. Serializable attempt
+or a small fraction for sustained observation. With Docker Compose, set it
+in the deployment env file and recreate the API container to apply the change.
+API samples report the route template, request ID, status and response
+duration. Serializable attempt
 duration includes transaction acquisition and execution. It excludes retry
 backoff and does not count individual SQL queries. Outbox samples report
 the oldest row's age when read and dispatch time for the batch. Row age starts
